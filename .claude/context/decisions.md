@@ -1229,3 +1229,9 @@ development (docs/INSTALLATION.md). aarch64 wheels exist for every compiled depe
 **Left as is, and written in the README:** emoji and non-Latin text still fetch a fallback font from Google when typed into a name.
 **Checks:** Playwright network log from login to dashboard lists no non-local request; a browser test (`--platform chrome`) shows no Plaid script at start, one after two calls, and a readable failure with the script removed when offline.
 
+
+## 2026-12-24 — Branch rulesets applied on the public repo
+**Approaches considered:** org with a reviewer team vs. personal account; required code owner review vs. plain approval; empty bypass list vs. admin bypass.
+**Chosen:** rulesets on `dev` and `main` (PR, 1 approval, stale approvals dismissed, `pr-target` required, no force push or deletion); code owner review off; only the admin can merge (`update` rule), bypassing from a pull request only; `pr-target` also requires `feature/`, `bugfix/` or `patchfix/` into `dev`.
+**Reason:** the owner's choice. With a single reviewer, an empty bypass list would block all of the owner's own pull requests.
+**Known limits:** the admin bypass also covers the required check. A pull request can edit the workflow it is checked by, so review workflow changes. Supersedes 2026-09-26 "Staying private".

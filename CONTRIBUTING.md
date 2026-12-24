@@ -4,11 +4,12 @@
 
 - **Issues:** anyone can open one. Pick the **Bug report** or **Feature request** form. Never paste passwords, `.env` contents, Plaid keys
   or real account numbers.
-- **Pull requests:** anyone can open one from a fork, **into `dev` only**. A pull request needs an approval from someone in
-  [the contributors list](.github/CONTRIBUTORS.md), every conversation resolved, and the `pr-target` check passing.
+- **Pull requests:** anyone can open one from a fork, **into `dev` only**. For now only the owner approves and merges
+  pull requests, with every conversation resolved and the `pr-target` check passing.
 - **`main`** only receives the release pull request (`dev` into `main`, titled `Release vX.Y.Z`), merged by the owner. Nobody pushes to
   `main` or `dev` directly.
-- Branch names: `feature/<name>` or `bugfix/<name>`, branched from `dev`.
+- The owner (repository admin) can bypass the review and check requirements when merging a pull request, but cannot push directly.
+- Branch names: `feature/<name>`, `bugfix/<name>` or `patchfix/<name>`, branched from `dev`. The check rejects other names.
 
 The rest of this file describes the branching model and release process in more detail.
 
@@ -50,14 +51,11 @@ review, not a CI gate.
 
 ## Merge gate
 
-This repo is private on GitHub's free plan, which blocks both classic
-branch protection and the newer rulesets ("Upgrade to GitHub Pro or make
-this repository public to enable this feature") — checked directly against
-the API on 2026-09-26, not assumed. So this gate isn't enforced by GitHub;
-it's enforced by convention, and Claude follows it as a standing rule
-(`.claude/context/invariants.md`) whenever it's the one merging:
+This repository is public, and GitHub rulesets (copies in [`.github/rulesets/`](.github/rulesets/)) require a pull request into `dev`
+and `main` that only the owner can merge, with one approval and the `pr-target` check, and block force pushes and deletion. Test results are not a required check, and the
+admin can bypass the review, so the rules below are still followed by convention (`.claude/context/invariants.md`):
 
-- **`feature/<name>`/`bugfix/<name>` → `dev`**: never merge unless that
+- **`feature/<name>`/`bugfix/<name>`/`patchfix/<name>` → `dev`**: never merge unless that
   branch's Jenkins build (or, if Jenkins is unreachable, a full local
   `pytest tests/ -v` + `flutter analyze --no-fatal-infos` run) is green.
   `dev`'s tip is always expected to be in a passing state — if it somehow
@@ -67,11 +65,6 @@ it's enforced by convention, and Claude follows it as a standing rule
   (`flutter build apk --release --flavor prod`; the dev flavor is never released)
   and the backend Docker image build — before tagging. A release is never tagged on
   a build that hasn't been verified end to end, not just unit-tested.
-- Revisit this section if the repo ever goes public or upgrades to GitHub
-  Pro — see `.claude/context/decisions.md`'s 2026-09-25/26 entries for that
-  decision's history — at which point the gate can move from "Claude
-  follows this rule" to "GitHub blocks the merge button," which is strictly
-  stronger.
 
 ## Releasing
 

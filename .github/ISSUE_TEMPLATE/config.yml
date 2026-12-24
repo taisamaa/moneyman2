@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Hosting on a laptop or PC
+    url: https://github.com/taisamaa/moneyman2/blob/main/docs/RUN_ON_A_LAPTOP.md
+    about: Step-by-step setup for Windows, macOS and Linux. Check it before reporting a setup problem.

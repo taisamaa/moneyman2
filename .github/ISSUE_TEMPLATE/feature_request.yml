@@ -1,0 +1,44 @@
+name: Feature request
+description: Suggest something MoneyMan should do
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The situation or problem, not the solution. For example, "I get a bonus once a year and want to set part of it aside for a trip".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like MoneyMan to do
+      description: How you imagine it working. Sketches are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead
+      description: A workaround, another app, a spreadsheet.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app
+      options:
+        - Dashboard
+        - Invest
+        - Expenses and budgets
+        - MoneyMap
+        - Goals and Carefree funds
+        - Banks and statements
+        - Settings and accounts
+        - Server and hosting
+        - Not sure
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to build this myself and open a pull request into `dev`

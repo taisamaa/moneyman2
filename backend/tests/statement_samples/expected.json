@@ -1,0 +1,536 @@
+{
+ "absa": {
+  "accounts": 1,
+  "card": false,
+  "rows": 86,
+  "status": "unavailable"
+ },
+ "ally-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 13,
+  "status": "mismatch"
+ },
+ "anz": {
+  "accounts": 1,
+  "card": false,
+  "rows": 50,
+  "status": "mismatch"
+ },
+ "associated-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "atb-financial": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "axis-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 72,
+  "status": "mismatch"
+ },
+ "bank-of-america": {
+  "accounts": 2,
+  "card": false,
+  "rows": 26,
+  "status": "ok"
+ },
+ "bank-of-china": {
+  "accounts": 1,
+  "card": false,
+  "rows": 2,
+  "status": "unavailable"
+ },
+ "bank-of-scotland": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "barclays": {
+  "accounts": 1,
+  "card": false,
+  "rows": 26,
+  "status": "unavailable"
+ },
+ "becu": {
+  "accounts": 1,
+  "card": false,
+  "rows": 21,
+  "status": "unavailable"
+ },
+ "bendigo-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 8,
+  "status": "ok"
+ },
+ "bmo": {
+  "accounts": 1,
+  "card": false,
+  "rows": 20,
+  "status": "ok"
+ },
+ "boq": {
+  "accounts": 1,
+  "card": false,
+  "rows": 2,
+  "status": "mismatch"
+ },
+ "capital-one-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 10,
+  "status": "mismatch"
+ },
+ "cash-app": {
+  "accounts": 1,
+  "card": false,
+  "rows": 105,
+  "status": "unavailable"
+ },
+ "chase": {
+  "accounts": 1,
+  "card": false,
+  "rows": 62,
+  "status": "ok"
+ },
+ "chase_paperless": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "mismatch"
+ },
+ "chime": {
+  "accounts": 1,
+  "card": false,
+  "rows": 137,
+  "status": "ok"
+ },
+ "cibc": {
+  "accounts": 1,
+  "card": false,
+  "rows": 82,
+  "status": "mismatch"
+ },
+ "citi-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 17,
+  "status": "unavailable"
+ },
+ "citizens-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 50,
+  "status": "unavailable"
+ },
+ "comerica": {
+  "accounts": 1,
+  "card": false,
+  "rows": 38,
+  "status": "unavailable"
+ },
+ "commbank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 44,
+  "status": "mismatch"
+ },
+ "commerce": {
+  "accounts": 1,
+  "card": false,
+  "rows": 5,
+  "status": "mismatch"
+ },
+ "commerce-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 47,
+  "status": "mismatch"
+ },
+ "credit-one-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 10,
+  "status": "mismatch"
+ },
+ "dcu": {
+  "accounts": 2,
+  "card": false,
+  "rows": 7,
+  "status": "ok"
+ },
+ "desjardins": {
+  "accounts": 1,
+  "card": false,
+  "rows": 49,
+  "status": "unavailable"
+ },
+ "deutsche-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 60,
+  "status": "unavailable"
+ },
+ "discover-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 33,
+  "status": "mismatch"
+ },
+ "eq-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 95,
+  "status": "unavailable"
+ },
+ "fifth-third-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 25,
+  "status": "mismatch"
+ },
+ "first-citizens": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "first-direct": {
+  "accounts": 1,
+  "card": false,
+  "rows": 4,
+  "status": "ok"
+ },
+ "found": {
+  "accounts": 1,
+  "card": false,
+  "rows": 46,
+  "status": "mismatch"
+ },
+ "frost-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 66,
+  "status": "unavailable"
+ },
+ "go2bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 81,
+  "status": "ok"
+ },
+ "green-dot": {
+  "accounts": 1,
+  "card": false,
+  "rows": 5,
+  "status": "unavailable"
+ },
+ "halifax": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "hsa-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 2,
+  "status": "unavailable"
+ },
+ "hsbc": {
+  "accounts": 1,
+  "card": false,
+  "rows": 9,
+  "status": "mismatch"
+ },
+ "huntington-bank": {
+  "accounts": 2,
+  "card": false,
+  "rows": 105,
+  "status": "mismatch"
+ },
+ "ibc-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 153,
+  "status": "unavailable"
+ },
+ "impact_bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "ing": {
+  "accounts": 1,
+  "card": false,
+  "rows": 243,
+  "status": "unavailable"
+ },
+ "keybank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 22,
+  "status": "ok"
+ },
+ "lloyds": {
+  "accounts": 1,
+  "card": false,
+  "rows": 73,
+  "status": "unavailable"
+ },
+ "m-and-t-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 20,
+  "status": "mismatch"
+ },
+ "marcus": {
+  "accounts": 1,
+  "card": false,
+  "rows": 9,
+  "status": "mismatch"
+ },
+ "merrick-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 5,
+  "status": "mismatch"
+ },
+ "metro-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 8,
+  "status": "mismatch"
+ },
+ "monzo": {
+  "accounts": 1,
+  "card": false,
+  "rows": 112,
+  "status": "unavailable"
+ },
+ "n26": {
+  "accounts": 1,
+  "card": false,
+  "rows": 2,
+  "status": "unavailable"
+ },
+ "nab": {
+  "accounts": 1,
+  "card": false,
+  "rows": 16,
+  "status": "mismatch"
+ },
+ "nationwide": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "natwest": {
+  "accounts": 1,
+  "card": false,
+  "rows": 4,
+  "status": "mismatch"
+ },
+ "navy-federal": {
+  "accounts": 1,
+  "card": false,
+  "rows": 123,
+  "status": "mismatch"
+ },
+ "netspend": {
+  "accounts": 1,
+  "card": false,
+  "rows": 24,
+  "status": "mismatch"
+ },
+ "optum-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 2,
+  "status": "unavailable"
+ },
+ "paypal": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "mismatch"
+ },
+ "pnc-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 25,
+  "status": "unavailable"
+ },
+ "prosperity-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 3,
+  "status": "ok"
+ },
+ "rbc": {
+  "accounts": 1,
+  "card": false,
+  "rows": 17,
+  "status": "unavailable"
+ },
+ "regions-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 10,
+  "status": "mismatch"
+ },
+ "revolut": {
+  "accounts": 1,
+  "card": false,
+  "rows": 37,
+  "status": "unavailable"
+ },
+ "royal-bank-of-scotland": {
+  "accounts": 1,
+  "card": false,
+  "rows": 17,
+  "status": "mismatch"
+ },
+ "santander-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "schwab": {
+  "accounts": 1,
+  "card": false,
+  "rows": 129,
+  "status": "mismatch"
+ },
+ "scotiabank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 38,
+  "status": "mismatch"
+ },
+ "simplii-financial": {
+  "accounts": 1,
+  "card": false,
+  "rows": 130,
+  "status": "unavailable"
+ },
+ "sofi": {
+  "accounts": 1,
+  "card": false,
+  "rows": 5,
+  "status": "unavailable"
+ },
+ "standard-chartered": {
+  "accounts": 1,
+  "card": false,
+  "rows": 27,
+  "status": "ok"
+ },
+ "starling-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 150,
+  "status": "mismatch"
+ },
+ "suncorp": {
+  "accounts": 1,
+  "card": false,
+  "rows": 12,
+  "status": "mismatch"
+ },
+ "synchrony-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 12,
+  "status": "mismatch"
+ },
+ "synovus": {
+  "accounts": 1,
+  "card": false,
+  "rows": 169,
+  "status": "ok"
+ },
+ "tangerine-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 5,
+  "status": "mismatch"
+ },
+ "td-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 6,
+  "status": "unavailable"
+ },
+ "truist-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "us-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 44,
+  "status": "mismatch"
+ },
+ "usaa": {
+  "accounts": 1,
+  "card": false,
+  "rows": 29,
+  "status": "mismatch"
+ },
+ "varo": {
+  "accounts": 1,
+  "card": false,
+  "rows": 5,
+  "status": "mismatch"
+ },
+ "walmart-moneycard": {
+  "accounts": 1,
+  "card": false,
+  "rows": 5,
+  "status": "unavailable"
+ },
+ "webster-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 24,
+  "status": "mismatch"
+ },
+ "wells-fargo-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 34,
+  "status": "mismatch"
+ },
+ "westpac": {
+  "accounts": 1,
+  "card": false,
+  "rows": 20,
+  "status": "mismatch"
+ },
+ "wise": {
+  "accounts": 1,
+  "card": false,
+  "rows": 0,
+  "status": "unavailable"
+ },
+ "woodforest-national-bank": {
+  "accounts": 1,
+  "card": false,
+  "rows": 6,
+  "status": "unavailable"
+ }
+}

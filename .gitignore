@@ -1,0 +1,70 @@
+# Secrets and real financial data. These must never be committed, here or in any
+# fork or mirror of this repository.
+
+# Settings files. `.env.example` is the only one that belongs in git.
+*.env
+.env.*
+!.env.example
+
+# Keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+frontend/android/key.properties
+google-services.json
+GoogleService-Info.plist
+
+# Databases, backups and logs: real financial data. They land next to the compose
+# file when you run it from a checkout, and under backend/ when you run uvicorn
+# from there.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bak
+*.log
+backups/
+/data/
+/logs/
+backend/logs/
+backend/backups/
+/data-testworld/
+
+# Python (backend)
+backend/venv/
+.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+backend/.coverage
+backend/tests/statement_samples/pdfs/
+
+# Built web app: copied into backend/web_app/ before the backend image is built
+# (see docs/INSTALLATION.md). Never committed.
+backend/web_app/
+
+# The app update staged into the backend image at release time
+# (scripts/stage_app_update.py)
+backend/update/*
+!backend/update/.gitkeep
+
+# Release files. The APK goes to GitHub Releases, not into git history.
+*.apk
+dist/
+
+# Android build output
+frontend/android/build/
+
+# Editors, OS and local tooling
+.idea/
+*.iml
+*.swp
+.DS_Store
+.claude/settings.local.json
+graphify-out/
+ss/*

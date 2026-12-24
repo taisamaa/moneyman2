@@ -2,6 +2,8 @@
 
 A self-hosted personal finance app: your accounts, spending, budgets, goals and investments on a server you run, with an Android app and a web app on top. **FastAPI** + SQLite backend, **Flutter** frontend, optional **Plaid** bank-linking. Nothing leaves your own network unless you turn on Plaid or price lookups. (One small exception: the web app may fetch a fallback font from Google if a name contains emoji or a non-Latin script, which the bundled fonts cannot draw.)
 
+This repo was built using AI
+
 - [What it does](#what-it-does)
 - [Statement upload: which banks read](#statement-upload-which-banks-read)
 - [No home server? Run it on a laptop or PC](#no-home-server-run-it-on-a-laptop-or-pc)

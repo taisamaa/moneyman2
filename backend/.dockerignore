@@ -1,0 +1,36 @@
+# ALLOWLIST: only what the server needs at run time goes into the production image. Everything else under backend/ (tests, dev
+# requirements, coverage and linter caches, local databases, logs, scratch files) is left out, including files nobody has written yet.
+# A new runtime folder or file must be added here; scripts/check_prod_image.sh fails a release whose image has anything unexpected.
+*
+!main.py
+!__init__.py
+!requirements.txt
+!alembic.ini
+!alembic
+!api
+!core
+!models
+!routers
+!schemas
+!services
+!static_data
+# the statement PDF reader (v0.15.0): the import code imports it
+!statement_reader
+!docker-entrypoint.sh
+# the staged production APK (scripts/stage_app_update.py) and the production web build (scripts/build_release.sh)
+!update
+!web_app
+# operator tools only: backups, restore, the one-time price seed. Anything else in scripts/ stays out.
+!scripts
+scripts/*
+!scripts/backup_db.py
+!scripts/restore_db.py
+!scripts/encrypt_plaid_secret.py
+!scripts/seed_anchor_prices.py
+
+**/__pycache__
+**/*.pyc
+**/*.db
+**/*.db-*
+**/*.log
+**/.env*

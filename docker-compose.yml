@@ -1,0 +1,94 @@
+# MoneyMan: the backend and a nightly database backup.
+#
+#   cp .env.example .env     # then fill it in (see docs/INSTALLATION.md)
+#   docker compose up -d
+#
+# Every setting is a ${VAR} taken from .env, or from the stack's environment
+# variables in Portainer. There is no `build:` and no `env_file:` on purpose:
+# Portainer can't see host paths outside its own stack directory, so either
+# would fail there. The image comes from GHCR, and `pull_policy: always` makes
+# `up -d` fetch the current one first. To control when you update, replace
+# `:latest` with a release tag such as `:v0.1.0`.
+#
+# A second instance (say, one on Plaid Sandbox beside your real one): put these
+# two files in another folder (or make another Portainer stack) with its own
+# .env: a different MONEYMAN_PORT, its own secrets, and its own PLAID_ENV and
+# keys. The folder or stack name keeps the containers and data apart.
+
+services:
+  backend:
+    image: ghcr.io/taisamaa/moneyman2:latest
+    pull_policy: always
+    container_name: ${COMPOSE_PROJECT_NAME:-moneyman}_backend
+    restart: unless-stopped
+    # Host port MONEYMAN_PORT (default 2222) to container port 8000.
+    ports:
+      - "${MONEYMAN_PORT:-2222}:8000"
+    environment:
+      - ENV=production
+      # Time zone (IANA name). A container runs in UTC otherwise, and the app's
+      # "today" and "this month" would roll over hours early in the Americas.
+      - TZ=${TZ:-UTC}
+      # Where people reach the server. Emailed invite and reset links are built
+      # from it; without it, reset emails are not sent.
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-}
+      # A reverse proxy whose X-Forwarded-For header to trust (never "*" while the
+      # port is also reachable directly).
+      - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1}
+      - CAREFREE_MAX_FUNDS_PER_USER=${CAREFREE_MAX_FUNDS_PER_USER:-0}
+      - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-10}
+      # Set to 1 to run as root. The default is an unprivileged user that takes
+      # ownership of its folders at start-up. Docker Desktop sometimes needs this.
+      - MONEYMAN_RUN_AS_ROOT=${MONEYMAN_RUN_AS_ROOT:-0}
+      - DATABASE_URL=sqlite:////app/data/ledger_persistence.db
+      - BACKUP_DIR=/app/backups
+      - LOG_DIR=/app/logs
+      # Required secrets. No defaults: the app fails on first use if these are blank.
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - APP_ENCRYPTION_KEY=${APP_ENCRYPTION_KEY}
+      # Only for an install that already holds data encrypted under this older name.
+      # Leave it blank on a new one. APP_ENCRYPTION_KEY wins when both are set.
+      - PLAID_TOKEN_ENCRYPTION_KEY=${PLAID_TOKEN_ENCRYPTION_KEY:-}
+      # The first admin account. Used only while the database has no users.
+      - BOOTSTRAP_ADMIN_USERNAME=${BOOTSTRAP_ADMIN_USERNAME:-admin}
+      - BOOTSTRAP_ADMIN_PASSWORD=${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # Plaid keys for the default ledger. PLAID_ENV must match the keys:
+      # `sandbox` for sandbox keys, `production` for production keys.
+      - PLAID_ENV=${PLAID_ENV:-sandbox}
+      - PLAID_CLIENT_ID=${PLAID_CLIENT_ID:-}
+      - PLAID_SECRET=${PLAID_SECRET:-}
+      # The same secret locked with a passphrase (scripts/encrypt_plaid_secret.py),
+      # used instead of PLAID_SECRET. The admin unlocks it in the app after each restart.
+      - PLAID_SECRET_ENC=${PLAID_SECRET_ENC:-}
+      - PLAID_SYNC_ENABLED=${PLAID_SYNC_ENABLED:-false}
+      - PLAID_SYNC_INTERVAL_MINUTES=${PLAID_SYNC_INTERVAL_MINUTES:-30}
+      # Stock and fund prices for the Invest tab. Optional.
+      - PRICE_API_PROVIDER=${PRICE_API_PROVIDER:-finnhub}
+      - PRICE_API_KEY=${PRICE_API_KEY:-}
+      - PRICE_API_KEY_FALLBACK=${PRICE_API_KEY_FALLBACK:-}
+    volumes:
+      - ./data:/app/data
+      # Read-write: the Instance screen takes backups and restores from here.
+      - ./backups:/app/backups
+      # The log file the Instance screen reads. On a volume so it survives restarts.
+      - ./logs:/app/logs
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+
+  # Nightly database backup. It runs the same image with a different command. The
+  # data mount is read-only, so this container can never write to the live database.
+  #
+  # Backups land in ./backups. To restore one, see docs/INSTALLATION.md.
+  backup:
+    image: ghcr.io/taisamaa/moneyman2:latest
+    pull_policy: always
+    container_name: ${COMPOSE_PROJECT_NAME:-moneyman}_backup
+    restart: unless-stopped
+    environment:
+      - MONEYMAN_RUN_AS_ROOT=${MONEYMAN_RUN_AS_ROOT:-0}
+      - DATABASE_URL=sqlite:////app/data/ledger_persistence.db
+      - BACKUP_DIR=/app/backups
+      - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - ./data:/app/data:ro
+      - ./backups:/app/backups
+    command: python scripts/backup_db.py --loop

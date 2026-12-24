@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in MoneyMan does not work as it should
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. **Do not paste passwords, `.env` contents, Plaid keys, tokens or real account numbers.** Blur anything private in screenshots.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Expenses
+        2. Tap ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MoneyMan version
+      description: Shown at the bottom of the app menu ("MoneyMan v…"), or the image tag you run (for example `v0.1.0`).
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where you saw it
+      options:
+        - Android app
+        - Web app
+        - Server / Docker setup
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Your setup
+      description: Phone model and Android version, or browser and operating system; how you host the server (Docker on a laptop, a home server, a VPS).
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Server log lines (`docker compose logs`) or screenshots, with anything private removed.

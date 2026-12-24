@@ -1,0 +1,4 @@
+[run]
+# Coverage of the app's own code, not of the test files that measure it.
+omit =
+    tests/*

@@ -1,0 +1,24 @@
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+pydantic[email]==2.7.4
+python-multipart==0.0.32
+SQLAlchemy==2.0.51
+alembic==1.18.5
+plaid-python==40.1.0
+# Encrypts Plaid access tokens at rest (core/plaid_crypto.py). Was already
+# present transitively (a plaid-python dependency) — pinned explicitly now
+# that the app imports it directly, so it doesn't silently disappear if
+# plaid-python's own dependency graph ever changes.
+cryptography==49.0.0
+python-dotenv==1.2.2
+pdfplumber==0.11.4
+# Bundles the IANA timezone database directly (python:3.11-slim doesn't
+# reliably ship system tzdata) — needed so zoneinfo can resolve
+# "America/New_York" for the market-session price refresh windows.
+tzdata==2026.3
+# Background Plaid transaction sync (core startup, gated by PLAID_SYNC_ENABLED).
+apscheduler==3.11.3
+# Auth: password hashing (argon2id), JWT access/refresh tokens, TOTP MFA.
+passlib[argon2]==1.7.4
+pyjwt==2.10.1
+pyotp==2.9.0

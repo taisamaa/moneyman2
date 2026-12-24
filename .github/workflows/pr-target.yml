@@ -1,0 +1,51 @@
+# Enforces where pull requests may go. The repository rulesets make this check required on `dev` and `main`:
+#   - into `dev`:  anything except a branch called `main`
+#   - into `main`: only the release pull request, from this repository's `dev`, titled "Release vX.Y.Z"
+#   - any other target: not allowed (open it against `dev`)
+name: PR rules
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-target:
+    name: pr-target
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the target branch
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -eu
+          case "$BASE" in
+            dev)
+              if [ "$HEAD" = "main" ] && [ "$HEAD_REPO" = "$THIS_REPO" ]; then
+                echo "::error::Do not merge main into dev through a pull request. Branch from dev and open the pull request into dev."
+                exit 1
+              fi
+              echo "OK: a pull request into dev."
+              ;;
+            main)
+              if [ "$HEAD_REPO" != "$THIS_REPO" ] || [ "$HEAD" != "dev" ]; then
+                echo "::error::Pull requests into main may only come from this repository's dev branch (the release pull request). Open yours against dev instead."
+                exit 1
+              fi
+              if ! printf '%s' "$TITLE" | grep -Eq '^Release v[0-9]+\.[0-9]+\.[0-9]+$'; then
+                echo "::error::The release pull request must be titled exactly 'Release vX.Y.Z' (for example 'Release v0.17.0')."
+                exit 1
+              fi
+              echo "OK: the release pull request."
+              ;;
+            *)
+              echo "::error::Pull requests go into dev. This one targets '$BASE'. Change its base branch to dev."
+              exit 1
+              ;;
+          esac

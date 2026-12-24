@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch screen's background: the app's own background in the light theme (core/theme.dart) -->
+    <color name="splash_bg">#EBEDF0</color>
+</resources>

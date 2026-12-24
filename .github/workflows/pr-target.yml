@@ -1,5 +1,5 @@
 # Enforces where pull requests may go. The repository rulesets make this check required on `dev` and `main`:
-#   - into `dev`:  anything except a branch called `main`
+#   - into `dev`:  only branches named feature/<name>, bugfix/<name> or patchfix/<name> (forks included)
 #   - into `main`: only the release pull request, from this repository's `dev`, titled "Release vX.Y.Z"
 #   - any other target: not allowed (open it against `dev`)
 name: PR rules
@@ -27,11 +27,15 @@ jobs:
           set -eu
           case "$BASE" in
             dev)
-              if [ "$HEAD" = "main" ] && [ "$HEAD_REPO" = "$THIS_REPO" ]; then
-                echo "::error::Do not merge main into dev through a pull request. Branch from dev and open the pull request into dev."
-                exit 1
-              fi
-              echo "OK: a pull request into dev."
+              case "$HEAD" in
+                feature/?*|bugfix/?*|patchfix/?*)
+                  echo "OK: a pull request into dev."
+                  ;;
+                *)
+                  echo "::error::Branches merging into dev must be named feature/<name>, bugfix/<name> or patchfix/<name>. Rename yours and open the pull request again."
+                  exit 1
+                  ;;
+              esac
               ;;
             main)
               if [ "$HEAD_REPO" != "$THIS_REPO" ] || [ "$HEAD" != "dev" ]; then

@@ -53,7 +53,7 @@ void main() {
     await _pump(t, _Api()..data = _data(cards: [_card('workplace', contributed: 30000)]));
     expect(find.textContaining('Over by'), findsOneWidget);
     expect(find.textContaining('5,500'), findsOneWidget);
-    expect(find.textContaining('left'), findsNothing);
+    expect(t.widget<Text>(find.byKey(const ValueKey('limit-left-workplace'))).data, startsWith('Over by'));
   });
 
   testWidgets('an amount the bank does not report is unknown, not zero', (t) async {

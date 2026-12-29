@@ -14,6 +14,11 @@ from services import invest_service, retirement_growth_service, transfer_service
 router = APIRouter(prefix="/api/invest", tags=["invest"])
 
 
+@router.get("/sections")
+def sections(db: Session = Depends(get_db), scope: Scope = Depends(get_scope)):
+    return invest_service.sections(db, scope)
+
+
 @router.get("/savings")
 def savings(db: Session = Depends(get_db), scope: Scope = Depends(get_scope)):
     return invest_service.savings(db, scope)

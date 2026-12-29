@@ -1174,6 +1174,12 @@ class ApiService {
   // ── Invest tab (v0.14.0): Savings, Retirement, money flow ──
 
   /// Savings in two groups (`cash` = HYSA & cash, `invest`), each with `total` and `items`, plus `to_decide`, `moved`, `earned`, `rule`.
+  /// Which Invest sections have something in them: {savings: bool, retirement: bool}.
+  Future<Map<String, dynamic>> getInvestSections() => _guard(() async {
+        final response = await _dio.get('/invest/sections');
+        return Map<String, dynamic>.from(response.data as Map);
+      });
+
   Future<Map<String, dynamic>> getSavings() => _guard(() async {
         final response = await _dio.get('/invest/savings');
         return Map<String, dynamic>.from(response.data as Map);

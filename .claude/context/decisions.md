@@ -1235,3 +1235,9 @@ development (docs/INSTALLATION.md). aarch64 wheels exist for every compiled depe
 **Chosen:** rulesets on `dev` and `main` (PR, 1 approval, stale approvals dismissed, `pr-target` required, no force push or deletion); code owner review off; only the admin can merge (`update` rule), bypassing from a pull request only; `pr-target` also requires `feature/`, `bugfix/` or `patchfix/` into `dev`.
 **Reason:** the owner's choice. With a single reviewer, an empty bypass list would block all of the owner's own pull requests.
 **Known limits:** the admin bypass also covers the required check. A pull request can edit the workflow it is checked by, so review workflow changes. Supersedes 2026-09-26 "Staying private".
+
+## 2026-12-29 — What a screen offers follows what the ledger holds (#9)
+
+**Decision:** The server answers what exists (`GET /api/invest/sections`, `kinds_present` on the expense summary) and the app offers only
+those sections and tabs. Presence ignores date ranges and account filters, so a tab does not vanish because a month is empty.
+**Why:** Deciding in the app would need every account and every transaction fetched first, and the two would drift.

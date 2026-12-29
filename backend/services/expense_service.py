@@ -422,6 +422,8 @@ def get_summary(
         "uncategorized_count": len(uncategorized),
         "uncategorized_total": round(sum(abs(t.amount) for t in uncategorized), 2),
         "hidden_payments_count": billpay_count,
+        # Every kind the ledger has ever had, whatever the range or account filter, so the app only offers the tabs that can hold something.
+        "kinds_present": sorted(k for (k,) in db.query(TransactionModel.kind).filter(TransactionModel.account_id.in_(accessible_ids)).distinct()),
         "expense_by_category": breakdown("expense"),
         "income_by_category": breakdown("income"),
     }

@@ -202,6 +202,26 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     }
   }
 
+  /// Spending, plus each other view the ledger has ever had a line for. An older server says nothing, so it gets them all.
+  List<KindTabSpec> get _tabs {
+    final present = (_summary?['kinds_present'] as List<dynamic>?)?.toSet();
+    final unknown = _summary != null && present == null;
+    bool has(String view, List<String> kinds) => unknown || _kind == view || (present != null && kinds.any(present.contains));
+    return [
+      KindTabSpec(value: 'expense', label: 'Spending', accent: AppTheme.text),
+      if (has('income', ['income'])) KindTabSpec(value: 'income', label: 'Income', accent: AppTheme.green),
+      if (has('credit', ['credit'])) KindTabSpec(value: 'credit', label: 'Credits', accent: _kCreditColor),
+      if (has('hysa', ['hysa_from', 'hysa_to'])) KindTabSpec(value: 'hysa', label: 'HYSA', accent: _kHysaColor),
+      if (has('uncategorized', ['uncategorized', 'billpay']))
+        KindTabSpec(
+          value: 'uncategorized',
+          label: 'Uncategorized',
+          accent: _kUncategorizedColor,
+          badge: (_summary?['uncategorized_count'] as num?)?.toInt() ?? 0,
+        ),
+    ];
+  }
+
   List<dynamic> get _kindCategories => _categories.where((c) => c['kind'] == _kind).toList();
 
   // Lookup used to attach a category's icon/color to rows that only carry a
@@ -614,26 +634,19 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       ],
                       const SizedBox(height: 16),
                       _NetStrip(summary: _summary),
-                      const SizedBox(height: 16),
-                      KindTabs(
-                        kind: _kind,
-                        tabs: [
-                          KindTabSpec(value: 'expense', label: 'Spending', accent: AppTheme.text),
-                          KindTabSpec(value: 'income', label: 'Income', accent: AppTheme.green),
-                          KindTabSpec(value: 'credit', label: 'Credits', accent: _kCreditColor),
-                          KindTabSpec(value: 'hysa', label: 'HYSA', accent: _kHysaColor),
-                          KindTabSpec(
-                            value: 'uncategorized',
-                            label: 'Uncategorized',
-                            accent: _kUncategorizedColor,
-                            badge: (_summary?['uncategorized_count'] as num?)?.toInt() ?? 0,
-                          ),
-                        ],
-                        onChanged: (k) {
-                          setState(() => _kind = k);
-                          _load();
-                        },
-                      ),
+                      if (_tabs.length > 1) ...[
+                        const SizedBox(height: 16),
+                        KindTabs(
+                          // A new set of tabs needs a new controller.
+                          key: ValueKey(_tabs.map((t) => t.value).join(',')),
+                          kind: _kind,
+                          tabs: _tabs,
+                          onChanged: (k) {
+                            setState(() => _kind = k);
+                            _load();
+                          },
+                        ),
+                      ],
                       // The Uncategorized tab can sit off the edge of a phone-width tab bar, so lines waiting for a decision
                       // are also flagged right here, with a way straight in.
                       if (_kind != 'uncategorized' && ((_summary?['uncategorized_count'] as num?)?.toInt() ?? 0) > 0) ...[

@@ -49,6 +49,13 @@ void main() {
     expect(find.textContaining('14,900'), findsOneWidget);
   });
 
+  testWidgets('going over a limit says by how much, not that nothing is left', (t) async {
+    await _pump(t, _Api()..data = _data(cards: [_card('workplace', contributed: 30000)]));
+    expect(find.textContaining('Over by'), findsOneWidget);
+    expect(find.textContaining('5,500'), findsOneWidget);
+    expect(find.textContaining('left'), findsNothing);
+  });
+
   testWidgets('an amount the bank does not report is unknown, not zero', (t) async {
     await _pump(t, _Api()..data = _data(cards: [_card('workplace')]));
     expect(find.text('Amount unknown'), findsOneWidget);

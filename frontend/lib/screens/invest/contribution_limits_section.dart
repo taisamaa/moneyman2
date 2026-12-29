@@ -176,6 +176,7 @@ class _ContributionLimitsSectionState extends State<ContributionLimitsSection> {
     final done = c['contributed'] as num?;
     final left = c['left'] as num?;
     final small = TextStyle(fontSize: 12, color: AppTheme.textMuted);
+    final over = done != null && done > limit ? done - limit : null;
     return Container(
       key: ValueKey('limit-$group'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -184,16 +185,20 @@ class _ContributionLimitsSectionState extends State<ContributionLimitsSection> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Text(_title(group, accounts), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
-          Text(left == null ? 'Amount unknown' : '${fmtMoney(left)} left', key: ValueKey('limit-left-$group'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(left == null ? 'Amount unknown' : over != null ? 'Over by ${fmtMoney(over)}' : '${fmtMoney(left)} left',
+              key: ValueKey('limit-left-$group'), style: TextStyle(fontWeight: FontWeight.w600, color: over != null ? AppTheme.red : null)),
         ]),
         const SizedBox(height: 8),
-        LinearProgressIndicator(value: done == null ? 0 : (done / limit).clamp(0, 1).toDouble(), minHeight: 8, borderRadius: BorderRadius.circular(4)),
+        LinearProgressIndicator(value: done == null ? 0 : (done / limit).clamp(0, 1).toDouble(), color: over != null ? AppTheme.red : null, minHeight: 8, borderRadius: BorderRadius.circular(4)),
         const SizedBox(height: 8),
         Text('${done == null ? 'Unknown' : fmtMoney(done)} of ${fmtMoney(limit)}${accounts.length > 1 ? ', one shared limit' : ''}', style: small),
         Text(_deadline(group), style: small),
+        if (over != null)
+          Text(group == 'hsa' || group == 'ira' || group == 'sep' ? 'Check the figures below; a deposit may belong to another year' : 'Check against your paystub; an employer match may be counted here',
+              style: TextStyle(fontSize: 12, color: AppTheme.amber)),
         if (group == 'sep') Text('Also capped at 25% of pay', style: small),
         if (group == 'hsa') Text('Employer money counts toward this limit', style: small),
-        if (c['incomplete'] == true && done != null) Text('An account here has no figure yet, so the room shown may be too high', style: TextStyle(fontSize: 12, color: AppTheme.amber)),
+        if (c['incomplete'] == true && done != null && over == null) Text('An account here has no figure yet, so the room shown may be too high', style: TextStyle(fontSize: 12, color: AppTheme.amber)),
         if (group == 'hsa') ...[
           const SizedBox(height: 8),
           SegmentedButton<bool>(

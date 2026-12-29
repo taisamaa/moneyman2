@@ -20,6 +20,7 @@ when. Shown at the top of Invest > Retirement.
 | R9 | A typed paystub figure replaces the bank's and can be removed | `test_contribution_limits.py::test_a_typed_figure_replaces_the_banks_and_can_be_removed` |
 | R10 | An amount the bank does not report is unknown, not zero | `test_contribution_limits.py::test_an_account_the_bank_says_nothing_about_is_unknown_not_zero` |
 | R11 | A limit can be corrected | `test_contribution_limits.py::test_a_limit_can_be_corrected` |
+| R13 | Over a limit shows the amount over | `contribution_limits_test.dart` |
 | R12 | Another ledger cannot write to an account | `test_contribution_limits.py::test_another_ledger_cannot_type_into_this_account`, `test_ledger_isolation_matrix.py` |
 
 ## Limitations

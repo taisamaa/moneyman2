@@ -1235,3 +1235,10 @@ development (docs/INSTALLATION.md). aarch64 wheels exist for every compiled depe
 **Chosen:** rulesets on `dev` and `main` (PR, 1 approval, stale approvals dismissed, `pr-target` required, no force push or deletion); code owner review off; only the admin can merge (`update` rule), bypassing from a pull request only; `pr-target` also requires `feature/`, `bugfix/` or `patchfix/` into `dev`.
 **Reason:** the owner's choice. With a single reviewer, an empty bypass list would block all of the owner's own pull requests.
 **Known limits:** the admin bypass also covers the required check. A pull request can edit the workflow it is checked by, so review workflow changes. Supersedes 2026-09-26 "Staying private".
+
+## 2026-12-29 — Contribution limits ship in the code; cards follow the ledger's accounts (#10)
+
+- IRS figures are a dict in `contribution_limits_service` (no IRS API exists, and the IRS limits page lagged the 2027
+  announcement, so it is not scraped). Members can correct a figure per ledger.
+- A card appears only when money went into one of its accounts this year or last, or the member asked. Unknown is never 0.
+- Additive routes only, so `API_VERSION` is unchanged; an app talking to an older server shows no section.

@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 from core.auth_deps import get_scope
 from core.database import get_db
 from core.scope import Scope
-from schemas.invest import AnchorSet, BankTransferConfirm, BrokerageTransferConfirm, InvestRuleSet, InvestTagSet, TransferReject
-from services import invest_service, retirement_growth_service, transfer_service
+from schemas.invest import (AnchorSet, BankTransferConfirm, BrokerageTransferConfirm, ContributionEntrySet, ContributionFigureSet,
+                            ContributionProfileSet, InvestRuleSet, InvestTagSet, TransferReject)
+from services import contribution_limits_service, invest_service, retirement_growth_service, transfer_service
 
 router = APIRouter(prefix="/api/invest", tags=["invest"])
 
@@ -39,6 +40,30 @@ def retirement(period: Optional[str] = Query(None), db: Session = Depends(get_db
 def put_anchor(payload: AnchorSet, db: Session = Depends(get_db), scope: Scope = Depends(get_scope)):
     fields = {k: getattr(payload, k) for k in ("start_balance", "contributions") if k in payload.model_fields_set}
     return retirement_growth_service.set_anchor(db, scope, payload.account_id, payload.year, fields)
+
+
+@router.get("/limits")
+def limits(year: Optional[int] = Query(None), db: Session = Depends(get_db), scope: Scope = Depends(get_scope)):
+    return contribution_limits_service.overview(db, scope, year)
+
+
+@router.put("/limits/profile")
+def put_limit_profile(payload: ContributionProfileSet, db: Session = Depends(get_db), scope: Scope = Depends(get_scope)):
+    contribution_limits_service.set_profile(db, scope, payload.age_band, payload.hsa_family)
+    return {"ok": True}
+
+
+@router.put("/limits/accounts")
+def put_limit_account(payload: ContributionEntrySet, db: Session = Depends(get_db), scope: Scope = Depends(get_scope)):
+    fields = {k: getattr(payload, k) for k in ("contributed", "show") if k in payload.model_fields_set}
+    contribution_limits_service.set_entry(db, scope, payload.account_id, payload.year, fields)
+    return {"ok": True}
+
+
+@router.put("/limits/figures")
+def put_limit_figure(payload: ContributionFigureSet, db: Session = Depends(get_db), scope: Scope = Depends(get_scope)):
+    contribution_limits_service.set_figure(db, scope, payload.year, payload.key, payload.amount)
+    return {"ok": True}
 
 
 @router.get("/flow")

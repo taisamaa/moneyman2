@@ -37,6 +37,21 @@ Future<void> _pump(WidgetTester t, _Api api) async {
 }
 
 void main() {
+  testWidgets('scrolling away and back keeps the section as it was', (t) async {
+    final api = _Api()..data = _data(cards: [_card('workplace', contributed: 9600)]);
+    final scroll = ScrollController();
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(body: ListView(controller: scroll, children: [ContributionLimitsSection(api: api), const SizedBox(height: 3000)]))));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('limits-figures')));
+    await t.pumpAndSettle();
+    scroll.jumpTo(2500);
+    await t.pumpAndSettle();
+    scroll.jumpTo(0);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('limits-age')), findsOneWidget);
+  });
+
   testWidgets('nothing is drawn when no account has a limit', (t) async {
     await _pump(t, _Api()..data = _data());
     expect(find.text('Room left to contribute'), findsNothing);

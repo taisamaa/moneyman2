@@ -19,7 +19,11 @@ class ContributionLimitsSection extends StatefulWidget {
 
 const _ageBands = {'under50': 'Under 50', '50-54': '50 to 54', '55-59': '55 to 59', '60-63': '60 to 63', '64plus': '64 or older'};
 
-class _ContributionLimitsSectionState extends State<ContributionLimitsSection> {
+class _ContributionLimitsSectionState extends State<ContributionLimitsSection> with AutomaticKeepAliveClientMixin {
+  // It sits in a scrolling list: without this, scrolling past it forgets the chosen tax year and closes the limits.
+  @override
+  bool get wantKeepAlive => true;
+
   Map<String, dynamic>? _data;
   String? _error;
   int? _year;
@@ -108,6 +112,7 @@ class _ContributionLimitsSectionState extends State<ContributionLimitsSection> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (_error != null) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),

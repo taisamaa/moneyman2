@@ -20,6 +20,7 @@ import 'package:frontend/screens/transaction_search_screen.dart';
 import 'package:frontend/services/api_service.dart';
 import 'package:frontend/widgets/add_row_button.dart';
 import 'package:frontend/widgets/kind_tabs.dart';
+import 'package:frontend/widgets/card_payments_section.dart';
 import 'package:frontend/widgets/rename_rule_sheet.dart';
 import 'package:frontend/widgets/app_badge.dart';
 import 'package:frontend/widgets/app_notice.dart';
@@ -294,8 +295,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     );
   }
 
+  int _loads = 0;
+
   Future<void> _load() async {
     setState(() {
+      _loads++;
       _loading = true;
       _error = null;
     });
@@ -732,6 +736,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       ..._buildTransactionList(),
                       const SizedBox(height: 28),
                       _CreditCardsSection(cards: _creditCards.where((c) => c['is_plaid_linked'] != true).toList(), onAddCard: _openAddCreditCard),
+                      // Rebuilt with every reload of the screen, so a change made above is reflected.
+                      CardPaymentsSection(key: ValueKey(_loads), api: _api, onChanged: _load),
                       if (_plaidAccounts.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         _ConnectedAccountsSummary(

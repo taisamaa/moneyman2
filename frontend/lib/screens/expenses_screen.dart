@@ -296,11 +296,15 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   int _loads = 0;
+  // Keeps the card payments section's figures when a line above it appears or disappears.
+  final _cardPaymentsKey = GlobalKey();
 
-  Future<void> _load() async {
+  /// [quiet] keeps the list on screen while it refreshes. The spinner replaces the list and so sends the member back to the top,
+  /// wrong for something they did far down it.
+  Future<void> _load({bool quiet = false}) async {
     setState(() {
       _loads++;
-      _loading = true;
+      _loading = !quiet;
       _error = null;
     });
     try {
@@ -737,7 +741,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       const SizedBox(height: 28),
                       _CreditCardsSection(cards: _creditCards.where((c) => c['is_plaid_linked'] != true).toList(), onAddCard: _openAddCreditCard),
                       // Rebuilt with every reload of the screen, so a change made above is reflected.
-                      CardPaymentsSection(key: ValueKey(_loads), api: _api, onChanged: _load),
+                      CardPaymentsSection(key: _cardPaymentsKey, revision: _loads, api: _api, onChanged: () => _load(quiet: true)),
                       if (_plaidAccounts.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         _ConnectedAccountsSummary(

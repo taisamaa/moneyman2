@@ -9,7 +9,11 @@ import 'package:frontend/services/api_service.dart';
 class CardPaymentsSection extends StatefulWidget {
   final ApiService api;
   final VoidCallback onChanged;
-  const CardPaymentsSection({super.key, required this.api, required this.onChanged});
+
+  /// Goes up each time the screen reloads. The figures on show stay until the new ones arrive, so the section never shrinks
+  /// under the finger that just used it.
+  final int revision;
+  const CardPaymentsSection({super.key, required this.api, required this.onChanged, this.revision = 0});
 
   @override
   State<CardPaymentsSection> createState() => _CardPaymentsSectionState();
@@ -22,6 +26,12 @@ class _CardPaymentsSectionState extends State<CardPaymentsSection> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(CardPaymentsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.revision != widget.revision) _load();
   }
 
   Future<void> _load() async {

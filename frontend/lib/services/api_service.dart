@@ -837,6 +837,12 @@ class ApiService {
         return response.data['deleted'] as int;
       });
 
+  /// Each card's balance and its payments, paired with the bank side.
+  Future<Map<String, dynamic>> getCardPayments() => _guard(() async {
+        final response = await _dio.get('/expenses/card-payments');
+        return Map<String, dynamic>.from(response.data as Map);
+      });
+
   Future<Map<String, dynamic>> updateTransaction(int id,
       {int? categoryId,
       String? kind,

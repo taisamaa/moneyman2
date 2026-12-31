@@ -1263,3 +1263,9 @@ without the member tapping.
 **Decision:** The server answers what exists (`GET /api/invest/sections`, `kinds_present` on the expense summary) and the app offers only
 those sections and tabs. Presence ignores date ranges and account filters, so a tab does not vanish because a month is empty.
 **Why:** Deciding in the app would need every account and every transaction fetched first, and the two would drift.
+
+## 2026-12-31 — The dashboard measures spread expenses the way the Expenses summary does (#19)
+
+**Decision:** `dashboard_service.cash_flow` takes spread expenses out of the dated rows and adds their monthly shares
+(`spread_service.expense_total_in_range`) to the month, 30-day and 90-day figures.
+**Why:** It counted the whole charge on the day it was paid, so a month on the chart differed from Expenses and Budget.

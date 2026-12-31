@@ -22,7 +22,7 @@ from models.category import CategoryModel
 from models.dashboard_layout import DashboardLayoutModel
 from models.plaid_item import PlaidItemModel
 from models.transaction import TransactionModel
-from services import expense_service, plaid_health_service, ledger_service, repayment_service
+from services import expense_service, plaid_health_service, ledger_service, repayment_service, spread_service
 from core import clock
 
 # Every widget the Overview can show, and the sizes each supports. "half" tiles sit two to a row.
@@ -135,8 +135,22 @@ def cash_flow(db: Session, scope: Scope, today: date, months: int = 6) -> dict:
         TransactionModel.date >= window_start, TransactionModel.date <= today)
     if excluded:
         q = q.filter(or_(TransactionModel.category_id.is_(None), TransactionModel.category_id.notin_(excluded)))
-    rows = q.all()
     repaid = repayment_service.repaid_map(db, scope.ledger_id)  # the repaid part of a shared expense is not spending
+    # A spread expense counts by the months it covers, not by the day it was paid (the Expenses summary's rule), so it is taken
+    # out of the dated rows and measured share by share, including one paid before this window.
+    spreads = spread_service.spread_map(db, scope.ledger_id)
+    rows = [t for t in q.all() if not (t.kind == "expense" and t.id in spreads)]
+    spread_rows = []
+    if spreads:
+        sq = db.query(TransactionModel).filter(
+            TransactionModel.id.in_(list(spreads)), TransactionModel.kind == "expense",
+            TransactionModel.account_id.in_(accessible))
+        if excluded:
+            sq = sq.filter(or_(TransactionModel.category_id.is_(None), TransactionModel.category_id.notin_(excluded)))
+        spread_rows = sq.all()
+
+    def spread_spend(start: date, end: date) -> float:
+        return sum(spread_service.expense_total_in_range(t, spreads[t.id], repaid.get(t.id, 0.0), start, end) for t in spread_rows)
 
     by_month = {_month_key(d): {"month": _month_key(d), "income": 0.0, "expense": 0.0} for d in starts}
     last30 = {"income": 0.0, "expense": 0.0}
@@ -150,6 +164,11 @@ def cash_flow(db: Session, scope: Scope, today: date, months: int = 6) -> dict:
             last30[t.kind] += amount
         if t.kind == "expense" and t.date > today - timedelta(days=90):
             spend_90 += amount
+    for d in starts:
+        nxt = date(d.year + d.month // 12, d.month % 12 + 1, 1)
+        by_month[_month_key(d)]["expense"] += spread_spend(d, min(today, nxt - timedelta(days=1)))
+    last30["expense"] += spread_spend(today - timedelta(days=29), today)
+    spend_90 += spread_spend(today - timedelta(days=89), today)
     net = last30["income"] - last30["expense"]
     return {
         "months": [{**m, "income": round(m["income"], 2), "expense": round(m["expense"], 2)} for m in by_month.values()],

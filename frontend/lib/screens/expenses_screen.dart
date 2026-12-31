@@ -248,9 +248,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     super.dispose();
   }
 
-  /// Another screen changed transactions in bulk (tidied names, an import): reload the list.
+  /// Transactions changed (a saved edit, tidied names, an import): refresh in place, keeping the member's place in the list.
   void _onTransactionsChanged() {
-    if (mounted) _load();
+    if (mounted) _load(quiet: true);
   }
 
   Future<void> _loadDismissedBookingIds() async {
@@ -544,6 +544,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true, // a full-height sheet stops below the status bar
       builder: (_) => _CategorySheet(
         transaction: txn,
         categories: _categories,
@@ -571,7 +572,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         },
       ),
     );
-    if (changed == true || sharedTouched) _load();
+    if (changed == true || sharedTouched) _load(quiet: true); // the member stays where they were in the list
   }
 
   @override

@@ -576,7 +576,9 @@ class _DashboardScreenState extends State<DashboardScreen>
             delegate: _DashboardHeaderDelegate(
               topPadding: MediaQuery.paddingOf(context).top,
               netWorth: _netAssetValue,
-              accountCount: _accounts.length,
+              accountCount: _visibleAccounts.length, // the same accounts the tab counts and lists
+              // Measured on small text: Android scales large sizes less, so a large sample would read as unscaled.
+              textScale: MediaQuery.textScalerOf(context).scale(12) / 12,
               bucketCount: _buckets.length,
               fmt: _fmt,
               tabBar: _buildTabBar(),
@@ -763,6 +765,7 @@ class _DashboardHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.topPadding,
     required this.netWorth,
     required this.accountCount,
+    required this.textScale,
     required this.bucketCount,
     required this.fmt,
     required this.tabBar,
@@ -772,7 +775,10 @@ class _DashboardHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   // Fixed region heights.
   static const double _actionRowHeight = 48;
-  static const double _heroHeight = 108; // collapsible portion
+  final double textScale;
+
+  // Collapsible portion. It holds three lines of text, so it grows with the system font size.
+  double get _heroHeight => 108 + (textScale > 1 ? (textScale - 1) * 80 : 0);
   static const double _tabBarHeight = 52;
 
   @override
@@ -915,6 +921,7 @@ class _DashboardHeaderDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_DashboardHeaderDelegate old) =>
       old.netWorth != netWorth ||
       old.accountCount != accountCount ||
+      old.textScale != textScale ||
       old.bucketCount != bucketCount ||
       old.brightness != brightness ||
       old.topPadding != topPadding;

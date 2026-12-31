@@ -15,6 +15,7 @@ import 'package:frontend/core/spend_total.dart';
 import 'package:frontend/widgets/shared_expense_section.dart';
 import 'package:frontend/widgets/spread_section.dart';
 import 'package:frontend/core/data_signal.dart';
+import 'package:frontend/core/shell_nav.dart';
 import 'package:frontend/screens/accounts_sync_screen.dart';
 import 'package:frontend/screens/transaction_search_screen.dart';
 import 'package:frontend/services/api_service.dart';
@@ -238,13 +239,30 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   void initState() {
     super.initState();
     _loadDismissedBookingIds();
+    _takeReviewRequest();
     _load();
     DataSignal.transactions.addListener(_onTransactionsChanged);
+    ShellNav.reviewUncategorized.addListener(_onReviewRequest);
+  }
+
+  /// The Dashboard counts undecided lines from all time, so the list it opens does too.
+  bool _takeReviewRequest() {
+    if (!ShellNav.reviewUncategorized.value) return false;
+    _kind = 'uncategorized';
+    _uncatView = 'review';
+    _range = 'all';
+    ShellNav.reviewUncategorized.value = false;
+    return true;
+  }
+
+  void _onReviewRequest() {
+    if (mounted && _takeReviewRequest()) _load();
   }
 
   @override
   void dispose() {
     DataSignal.transactions.removeListener(_onTransactionsChanged);
+    ShellNav.reviewUncategorized.removeListener(_onReviewRequest);
     super.dispose();
   }
 

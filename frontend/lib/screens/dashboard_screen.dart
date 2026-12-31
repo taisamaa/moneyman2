@@ -667,6 +667,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       onOpenTrips: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TripsScreen())),
       onUpdateBalances: _openUpdateBalances,
       onFixBank: _fixBank,
+      onOpenTransactions: () => ShellNav.open(ShellTab.expenses),
+      onReviewUncategorized: () {
+        ShellNav.reviewUncategorized.value = true;
+        ShellNav.open(ShellTab.expenses);
+      },
       onRefresh: _fetchData,
     );
   }

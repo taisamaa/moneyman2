@@ -51,11 +51,14 @@ from services import ledger_service
 # than a cash account. Matches how the codebase already recognises cards
 # ("credit" in type) plus the loan subtypes Plaid reports.
 _LIABILITY_WORDS = ("credit", "loan", "mortgage", "student", "line of credit")
+# Plaid's loan subtypes that carry none of those words. A synced account stores its subtype only. Matched whole, so a name that
+# merely contains one ("automatic savings") is unaffected.
+_LOAN_SUBTYPES = frozenset({"auto", "business", "commercial", "construction", "consumer", "home equity", "overdraft", "other"})
 
 
 def is_cash_like_type(account_type: str | None) -> bool:
     t = (account_type or "").lower()
-    return not any(word in t for word in _LIABILITY_WORDS)
+    return t not in _LOAN_SUBTYPES and not any(word in t for word in _LIABILITY_WORDS)
 
 
 def get_expense_mode(db: Session, scope: Scope) -> str:

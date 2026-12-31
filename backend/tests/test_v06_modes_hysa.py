@@ -141,6 +141,17 @@ def test_every_cash_and_investment_account_counts_and_cards_never_do(client, db,
     assert "plaid_checking" in _visible(client, world)
 
 
+@pytest.mark.parametrize("subtype", ["auto", "home equity", "business", "commercial", "construction", "consumer", "overdraft", "other",
+                                     "loan", "mortgage", "student", "line of credit"])
+def test_no_kind_of_synced_loan_counts_as_money(client, db, test_user_id, world, subtype):
+    """A synced account keeps only Plaid's subtype, and several loan subtypes do not say "loan"."""
+    item = db.get(PlaidItemModel, world["plaid_checking"].plaid_item_id)
+    loan = _acct(db, test_user_id, "Some Loan", subtype, item=item, plaid_id="loan", plaid_linked=True, balance=23000)
+    world["loan"] = loan
+    assert "loan" not in _visible(client, world)
+    assert client.get("/api/accounts/net-worth-breakdown").json()["cash"] == 1000 + 11600 + 25000
+
+
 def test_net_worth_history_ends_at_the_visible_accounts_total(client, db, test_user_id, world):
     _expense_mode(db, test_user_id, "plaid")
     for name in ("manual_cash", "plaid_checking", "plaid_invest", "plaid_hysa"):

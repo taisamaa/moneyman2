@@ -1236,6 +1236,28 @@ development (docs/INSTALLATION.md). aarch64 wheels exist for every compiled depe
 **Reason:** the owner's choice. With a single reviewer, an empty bypass list would block all of the owner's own pull requests.
 **Known limits:** the admin bypass also covers the required check. A pull request can edit the workflow it is checked by, so review workflow changes. Supersedes 2026-09-26 "Staying private".
 
+## 2026-12-29 — Card payment pairs are worked out, not stored (#11)
+
+**Decision:** `card_payment_service` pairs the hidden bank line with the hidden card line on each read; nothing is linked or re-kinded
+without the member tapping.
+**Why:** A stored link would need the confirm/reject/unlink machinery transfers have, for a pairing that has only one sensible answer.
+
+## 2026-12-29 — A bank update never changes a line's kind; only card payments are hidden (#7, #8)
+
+- `plaid_sync_service._apply_bank_update` keeps the kind unless the amount's sign flips. A posted charge with a
+  `pending_transaction_id` takes over the pending row (edits, sharing, tags and links survive); removals are applied after
+  every page, so the pending row is never deleted first. No "member edited this" column was needed.
+- "Autopay" / "DES:PAYMENT" wording hides a bank line only when a card issuer is also named
+  (`expense_import_service.is_card_payment`), or when Plaid says `LOAN_PAYMENTS_CREDIT_CARD_PAYMENT`. Rows already hidden
+  are not rewritten.
+
+## 2026-12-29 — Contribution limits ship in the code; cards follow the ledger's accounts (#10)
+
+- IRS figures are a dict in `contribution_limits_service` (no IRS API exists, and the IRS limits page lagged the 2027
+  announcement, so it is not scraped). Members can correct a figure per ledger.
+- A card appears only when money went into one of its accounts this year or last, or the member asked. Unknown is never 0.
+- Additive routes only, so `API_VERSION` is unchanged; an app talking to an older server shows no section.
+
 ## 2026-12-29 — What a screen offers follows what the ledger holds (#9)
 
 **Decision:** The server answers what exists (`GET /api/invest/sections`, `kinds_present` on the expense summary) and the app offers only

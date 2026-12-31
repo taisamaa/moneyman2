@@ -105,6 +105,9 @@ def _classify_kind(plaid_txn, app_amount: float, is_credit_card: bool) -> str:
     if primary in _PLAID_TRANSFER_PRIMARY_CATEGORIES:
         if is_credit_card:
             return "billpay"  # a card payment: reduces what's owed, shown nowhere
+        detailed = (pfc.get("detailed") or "") if pfc else ""
+        if detailed == "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT":
+            return "billpay"
         # Our own wording rules (Fidelity HYSA, Zelle/Venmo, autopay) are more specific than Plaid's generic
         # "transfer" and win over it.
         if inferred != ("income" if app_amount > 0 else "expense"):
@@ -162,6 +165,18 @@ def ingest_added(db: Session, scope: Scope, item: PlaidItemModel, account: Accou
         # one that's already set, so a user's own choice is safe.
         _fill_missing_category(db, account, plaid_txn_id, description_of(t), t, scope)
         return "skipped"
+
+    if pending_id:
+        # The posted charge replaces its pending one: the same line under a new id, so keep the row and what was done to it.
+        pending_row = db.query(TransactionModel).filter(
+            TransactionModel.account_id == account.id, TransactionModel.external_id == pending_id,
+        ).first()
+        if pending_row is not None:
+            pending_row.external_id = plaid_txn_id
+            _apply_bank_update(db, scope, account, pending_row, t)
+            staged_ext_ids.add(plaid_txn_id)
+            db.flush()  # the session does not autoflush: the removal of the pending id must not find this row
+            return "updated"
 
     app_amount = -t["amount"]
     description = t["name"] or t.get("merchant_name") or "Plaid transaction"
@@ -223,6 +238,49 @@ def ingest_added(db: Session, scope: Scope, item: PlaidItemModel, account: Accou
     return "added"
 
 
+def _apply_bank_update(db: Session, scope: Scope, account: AccountModel, row: TransactionModel, t) -> None:
+    """Refresh a stored line with what the bank now says about it, keeping what the member decided: the kind, the category,
+    a name they typed, sharing, trip and fund tags, and links to other lines."""
+    app_amount = -t["amount"]
+    description = t["name"] or t.get("merchant_name") or row.description
+    location = t.get("location") or {}
+    edited = _name_was_edited_by_hand(db, scope, row)
+    sign_changed = (row.amount > 0) != (app_amount > 0)
+    row.date = purchase_date(t)
+    row.posted_date = posted_date(t)
+    row.amount = app_amount
+    if row.others_share is not None:
+        row.others_share = min(row.others_share, abs(app_amount))
+    # The kind is only worked out again when the money turns out to move the other way; otherwise whatever the line is
+    # now stands, whether the app or the member set it.
+    if sign_changed:
+        row.kind = _classify_kind(t, app_amount, "credit" in (account.type or "").lower())
+        row.category_id = None
+    naming = description_rule_service.name_for_new(
+        db, scope, description, row.kind,
+        readable=plaid_display(t), city=location.get("city"), region=location.get("region"),
+    )
+    if edited:
+        # Only the bank's own wording is refreshed, so a rename rule still matches it.
+        row.original_description = description
+    else:
+        row.description = naming.shown
+        row.original_description = naming.original
+        row.merchant_normalized = normalize_merchant(naming.key)
+    if row.category_id is None and naming.category_id:
+        row.category_id = naming.category_id
+    pfc = _plaid_category(t)
+    if pfc:
+        row.plaid_category_primary, row.plaid_category_detailed = pfc
+    if row.category_id is None and row.kind in ("expense", "income"):
+        row.category_id = categorize(
+            db, description, kind=row.kind, scope=scope, mcc=None,
+            plaid_category=pfc,
+        )
+    row.location_city = location.get("city")
+    row.location_region = location.get("region")
+
+
 def sync_item(db: Session, item: PlaidItemModel) -> dict:
     """Sync one Item. Raises on failure (caller — the scheduler or the
     manual-sync endpoint — decides how to record/isolate that)."""
@@ -267,6 +325,7 @@ def sync_item(db: Session, item: PlaidItemModel) -> dict:
     matched = 0
 
     added = modified = removed = 0
+    gone = []
     cursor = item.cursor
     start_cursor = cursor
     restarts = 0
@@ -305,6 +364,8 @@ def sync_item(db: Session, item: PlaidItemModel) -> dict:
                 added += 1
             elif outcome == "matched":
                 matched += 1
+            elif outcome == "updated":
+                modified += 1
 
         for t in response["modified"]:
             account = local_accounts.get(t["account_id"])
@@ -318,54 +379,23 @@ def sync_item(db: Session, item: PlaidItemModel) -> dict:
                 # Never synced (e.g. the user deleted+excluded it) — a
                 # "modified" event must not resurrect it.
                 continue
-            app_amount = -t["amount"]
-            is_credit_card = "credit" in (account.type or "").lower()
-            description = t["name"] or t.get("merchant_name") or row.description
-            location = t.get("location") or {}
-            row.date = purchase_date(t)
-            row.posted_date = posted_date(t)
-            row.amount = app_amount
-            row.kind = _classify_kind(t, app_amount, is_credit_card)
-            edited = _name_was_edited_by_hand(db, scope, row)
-            naming = description_rule_service.name_for_new(
-                db, scope, description, row.kind,
-                readable=plaid_display(t), city=location.get("city"), region=location.get("region"),
-            )
-            if edited:
-                # The member renamed this line: a bank update (pending -> posted) must not undo that. Only the bank's own
-                # wording is refreshed, so a rename rule still matches it.
-                row.original_description = description
-            else:
-                row.description = naming.shown
-                row.original_description = naming.original
-                row.merchant_normalized = normalize_merchant(naming.key)
-            if row.category_id is None and naming.category_id:
-                row.category_id = naming.category_id
-            pfc = _plaid_category(t)
-            if pfc:
-                row.plaid_category_primary, row.plaid_category_detailed = pfc
-            if row.category_id is None and row.kind in ("expense", "income"):
-                row.category_id = categorize(
-                    db, description, kind=row.kind, scope=scope, mcc=None,
-                    plaid_category=_plaid_category(t),
-                )
-            row.location_city = location.get("city")
-            row.location_region = location.get("region")
+            _apply_bank_update(db, scope, account, row, t)
             modified += 1
 
-        for t in response["removed"]:
-            account = local_accounts.get(t["account_id"])
-            if account is None:
-                continue
-            deleted = db.query(TransactionModel).filter(
-                TransactionModel.account_id == account.id,
-                TransactionModel.external_id == t["transaction_id"],
-            ).delete()
-            removed += deleted
+        gone.extend(response["removed"])
 
         has_more = response["has_more"]
         next_cursor = response["next_cursor"]
         cursor = next_cursor
+
+    for t in gone:
+        account = local_accounts.get(t["account_id"])
+        if account is None:
+            continue
+        removed += db.query(TransactionModel).filter(
+            TransactionModel.account_id == account.id,
+            TransactionModel.external_id == t["transaction_id"],
+        ).delete()
 
     db.commit()
     # Cursor only advances after the full run succeeds — if a crash happens

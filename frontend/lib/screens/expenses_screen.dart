@@ -20,6 +20,7 @@ import 'package:frontend/screens/transaction_search_screen.dart';
 import 'package:frontend/services/api_service.dart';
 import 'package:frontend/widgets/add_row_button.dart';
 import 'package:frontend/widgets/kind_tabs.dart';
+import 'package:frontend/widgets/card_payments_section.dart';
 import 'package:frontend/widgets/rename_rule_sheet.dart';
 import 'package:frontend/widgets/app_badge.dart';
 import 'package:frontend/widgets/app_notice.dart';
@@ -314,9 +315,16 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     );
   }
 
-  Future<void> _load() async {
+  int _loads = 0;
+  // Keeps the card payments section's figures when a line above it appears or disappears.
+  final _cardPaymentsKey = GlobalKey();
+
+  /// [quiet] keeps the list on screen while it refreshes. The spinner replaces the list and so sends the member back to the top,
+  /// wrong for something they did far down it.
+  Future<void> _load({bool quiet = false}) async {
     setState(() {
-      _loading = true;
+      _loads++;
+      _loading = !quiet;
       _error = null;
     });
     try {
@@ -745,6 +753,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       ..._buildTransactionList(),
                       const SizedBox(height: 28),
                       _CreditCardsSection(cards: _creditCards.where((c) => c['is_plaid_linked'] != true).toList(), onAddCard: _openAddCreditCard),
+                      // Rebuilt with every reload of the screen, so a change made above is reflected.
+                      CardPaymentsSection(key: _cardPaymentsKey, revision: _loads, api: _api, onChanged: () => _load(quiet: true)),
                       if (_plaidAccounts.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         _ConnectedAccountsSummary(

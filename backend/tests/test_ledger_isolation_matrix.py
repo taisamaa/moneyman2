@@ -164,6 +164,8 @@ ROUTES = [
     ("GET", "/api/spreads/refund-suggestions/{credit_id}", None),
     # v0.14.0: Invest (transfers)
     ("DELETE", "/api/invest/transfers/links/{link_id}", None),
+    # contribution limits (#10): the account id is in the body
+    ("PUT", "/api/invest/limits/accounts", {"account_id": "{inv_id}", "year": 2026, "show": True}),
 ]
 
 

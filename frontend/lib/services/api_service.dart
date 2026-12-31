@@ -837,6 +837,12 @@ class ApiService {
         return response.data['deleted'] as int;
       });
 
+  /// Each card's balance and its payments, paired with the bank side.
+  Future<Map<String, dynamic>> getCardPayments() => _guard(() async {
+        final response = await _dio.get('/expenses/card-payments');
+        return Map<String, dynamic>.from(response.data as Map);
+      });
+
   Future<Map<String, dynamic>> updateTransaction(int id,
       {int? categoryId,
       String? kind,
@@ -1210,6 +1216,32 @@ class ApiService {
           body[k] = null; // an explicit null clears that value on the server
         }
         await _dio.put('/invest/retirement/anchors', data: body);
+      });
+
+  /// Room left to contribute per IRS limit, for a tax [year] (the server picks this year when null).
+  Future<Map<String, dynamic>> getContributionLimits({int? year}) => _guard(() async {
+        final response = await _dio.get('/invest/limits', queryParameters: {'year': ?year});
+        return Map<String, dynamic>.from(response.data as Map);
+      });
+
+  /// Age band and HSA cover, which the limits depend on.
+  Future<void> setContributionProfile({String? ageBand, bool? hsaFamily}) => _guard(() async {
+        await _dio.put('/invest/limits/profile', data: {'age_band': ?ageBand, 'hsa_family': ?hsaFamily});
+      });
+
+  /// The year-to-date figure typed for an account; null goes back to what the bank reported.
+  Future<void> setContribution({required int accountId, required int year, double? contributed}) => _guard(() async {
+        await _dio.put('/invest/limits/accounts', data: {'account_id': accountId, 'year': year, 'contributed': contributed});
+      });
+
+  /// Asks for a limit card for an account nothing has gone into.
+  Future<void> showContributionLimit({required int accountId, required int year}) => _guard(() async {
+        await _dio.put('/invest/limits/accounts', data: {'account_id': accountId, 'year': year, 'show': true});
+      });
+
+  /// Corrects a limit the app ships with; null restores it.
+  Future<void> setContributionFigure({required int year, required String key, double? amount}) => _guard(() async {
+        await _dio.put('/invest/limits/figures', data: {'year': year, 'key': key, 'amount': amount});
       });
 
   /// Money flow: confirmed moves from checking to a brokerage with what was bought and what is still cash, plus suggestions to confirm.

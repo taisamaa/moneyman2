@@ -1275,3 +1275,11 @@ those sections and tabs. Presence ignores date ranges and account filters, so a 
 - Loans are not supported yet, so every Plaid loan subtype is excluded, the same as mortgages and student loans.
   Only the subtype is stored, so a PayPal credit account still looks like a PayPal cash balance.
 - `netWorthChange` drops the percent when the change is over ten times the starting figure. The dollar change stays.
+
+## 2026-12-31 — A bank linked twice leaves the repeated accounts unticked (#23)
+
+**Decision:** The account picker marks an account another working connection to the same institution already added (`duplicate_of`):
+same last digits and subtype, asked from that connection, or the account's name when it cannot answer. The app leaves it unticked and
+says why; it is not blocked, because two people can hold look-alike accounts at one bank. A link with nothing new offers to drop itself.
+A new link is also synced at once.
+**Why:** Every account was preselected, so linking a bank again doubled it in net worth.

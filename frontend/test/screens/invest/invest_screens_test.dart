@@ -220,6 +220,12 @@ void main() {
       expect(find.byKey(const ValueKey('ret-partial-4')), findsNothing);
     });
 
+    testWidgets('with no account complete, the totals are unknown rather than zero', (tester) async {
+      await _open(tester, RetirementView(api: FakeApi()..responses['getRetirement'] = ret(needs: true)));
+      expect(_text(tester, 'ret-put'), '—');
+      expect(_text(tester, 'ret-growth'), '—');
+    });
+
     testWidgets('an account with no start balance asks for it instead of showing a made-up number, and the sheet saves what is typed', (tester) async {
       final api = FakeApi()..responses['getRetirement'] = ret(needs: true);
       await _open(tester, RetirementView(api: api));

@@ -439,5 +439,22 @@ void main() {
         account: acct(candidate: {'account_id': 9, 'name': 'X', 'balance': 1.0}), selected: false, adopting: true, onSelected: (_) {}, onAdoptChanged: (_) {})));
       expect(find.byKey(const ValueKey('adopt-a1')), findsNothing);
     });
+
+    testWidgets('an account this bank already added says so, and what adding it again would do', (tester) async {
+      var selected = false;
+      await tester.pumpWidget(StatefulBuilder(
+        builder: (ctx, set) => _host(AccountPickTile(
+          account: {...acct(), 'duplicate_of': {'account_id': 3, 'name': 'House money'}},
+          selected: selected,
+          adopting: false,
+          onSelected: (v) => set(() => selected = v),
+          onAdoptChanged: (_) {},
+        )),
+      ));
+      expect(find.text('Already added as "House money".'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pick-a1')));
+      await tester.pump();
+      expect(find.textContaining('counts its money twice'), findsOneWidget);
+    });
   });
 }

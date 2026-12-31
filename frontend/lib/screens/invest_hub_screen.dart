@@ -63,7 +63,7 @@ class _InvestHubScreenState extends State<InvestHubScreen> {
                     child: SegmentedButton<_Section>(
                       key: const ValueKey('invest-sections'),
                       showSelectedIcon: false,
-                      segments: [for (final s in sections) ButtonSegment(value: s, label: Text(_labels[s]!))],
+                      segments: [for (final s in sections) ButtonSegment(value: s, label: FittedBox(fit: BoxFit.scaleDown, child: Text(_labels[s]!, softWrap: false)))],
                       selected: {section!},
                       onSelectionChanged: (v) {
                         setState(() => _chosen = v.first);

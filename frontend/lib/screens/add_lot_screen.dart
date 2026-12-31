@@ -193,7 +193,8 @@ class _AddLotScreenState extends State<AddLotScreen> {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
-              'No investment accounts yet.\nCreate an account and mark it as an investment first.',
+              'No investment account kept by hand.\nSynced accounts get their holdings from your brokerage. '
+              'To enter holdings yourself, create an account and mark it as an investment.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.textMuted, height: 1.4),
             ),

@@ -241,11 +241,13 @@ class _InvestmentDetailScreenState extends State<InvestmentDetailScreen> {
             onPressed: () => Navigator.pop(context, _dirty),
           ),
           actions: [
-            IconButton(
-              onPressed: () => _addLot(),
-              icon: const Icon(Icons.add_rounded),
-              tooltip: 'Add lot',
-            ),
+            // A synced account's holdings come from the brokerage: there is nothing to add by hand.
+            if (_detail != null && _detail!['is_plaid_synced'] != true)
+              IconButton(
+                onPressed: () => _addLot(),
+                icon: const Icon(Icons.add_rounded),
+                tooltip: 'Add lot',
+              ),
           ],
         ),
         body: _loading
@@ -601,10 +603,12 @@ class _HoldingCard extends StatelessWidget {
                       '${_trimNum(shares)} sh${price != null ? '  ·  ${fmtMoney(price)}' : ''}',
                       style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
                     ),
-                    Text(
-                      'Invested ${fmtMoney(invested)}',
-                      style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
-                    ),
+                    // With no cost basis the figure is only today's value, so it is not called "invested".
+                    if (holding['basis_known'] != false)
+                      Text(
+                        'Invested ${fmtMoney(invested)}',
+                        style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
+                      ),
                     if (updatedAt != null)
                       Text(
                         'Updated ${fmtRelativeTime(updatedAt)}'

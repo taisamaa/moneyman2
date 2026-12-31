@@ -133,10 +133,17 @@ class _RetirementViewState extends State<RetirementView> {
     );
   }
 
-  Widget _stat(String label, String value, Key key, {Color? color, double size = 16}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _stat(String label, String value, Key key, {Color? color, double size = 16}) => Padding(
+      padding: const EdgeInsets.only(right: 8), // keeps two shrunk amounts apart
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-        Text(value, key: key, style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: color)),
-      ]);
+        // An amount is one word: shrink it in a narrow column, never break it.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, key: key, softWrap: false, style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: color)),
+        ),
+      ]));
 
   Widget _account(Map<String, dynamic> a) {
     final needs = ((a['needs'] as List?) ?? const []).map((e) => e as String).toList();
@@ -180,11 +187,14 @@ class _RetirementViewState extends State<RetirementView> {
           ]),
         ],
         const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: Text(dataFrom == null ? 'No Plaid activity yet' : 'Plaid data from $dataFrom', key: ValueKey('ret-from-$id'), style: TextStyle(fontSize: 12, color: AppTheme.textFaint))),
-          if (a['partial'] == true) Text('Partial year', key: ValueKey('ret-partial-$id'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.amber)),
-          if (growth != null && isYear) TextButton(key: ValueKey('ret-edit-$id'), onPressed: () => _type(a), child: const Text('Edit numbers')),
-        ]),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 4, children: [
+            Text(dataFrom == null ? 'No Plaid activity yet' : 'Plaid data from $dataFrom', key: ValueKey('ret-from-$id'), style: TextStyle(fontSize: 12, color: AppTheme.textFaint)),
+            if (a['partial'] == true) Text('Partial year', key: ValueKey('ret-partial-$id'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.amber)),
+            if (growth != null && isYear) TextButton(key: ValueKey('ret-edit-$id'), onPressed: () => _type(a), child: const Text('Edit numbers')),
+          ]),
+        ),
       ]),
     );
   }

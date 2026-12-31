@@ -276,11 +276,15 @@ class _NavigationShellState extends State<NavigationShell> {
             ),
           ),
         ),
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-          destinations: _destinations,
-          animationDuration: const Duration(milliseconds: 300),
+        // Five labels share the width: much larger text breaks "MoneyMap" and "Dashboard" mid-word on a narrow phone.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+            destinations: _destinations,
+            animationDuration: const Duration(milliseconds: 300),
+          ),
         ),
       ),
     );

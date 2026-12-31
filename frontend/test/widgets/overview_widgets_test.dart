@@ -148,6 +148,8 @@ void main() {
       )));
       expect(find.text('Over'), findsOneWidget);
       expect(find.text('Over, covered'), findsNothing);
+      expect(find.textContaining('Over budget by'), findsOneWidget);
+      expect(find.textContaining('a little fast'), findsNothing);
     });
 
     testWidgets('shows spent of budgeted, the month position, a pace note and the closest categories first', (tester) async {

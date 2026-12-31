@@ -355,3 +355,18 @@ def test_attention_ignores_a_passing_hiccup_but_shows_one_that_lasted_a_day_and_
         db.close()
     names = sorted(p["name"] for p in _overview(client)["attention"]["plaid_problems"])
     assert names == ["Long", "Soon"]
+
+
+def test_cash_flow_counts_a_spread_expense_by_the_months_it_covers(client):
+    acct = _account(client)
+    today = date.today()
+    first = today.replace(day=1)
+    paid = _txn(client, acct["id"], first - timedelta(days=200), -600.0)     # paid before the six-month window
+    resp = client.put(f"/api/spreads/{paid['id']}", json={"start_month": first.strftime("%Y-%m"), "months": 6})
+    assert resp.status_code == 200, resp.text
+    flow = _overview(client)["cash_flow"]
+    assert flow["months"][-1]["expense"] == 100.0
+    assert flow["avg_monthly_spend"] == round(100.0 / 3, 2)
+    summary = client.get("/api/expenses/summary",
+                         params={"start": first.isoformat(), "end": today.isoformat()}).json()
+    assert summary["total_expense"] == flow["months"][-1]["expense"]

@@ -313,7 +313,9 @@ class SkeletonListGroup extends StatelessWidget {
               padding: padding,
               children: rows,
             )
-          : Padding(
+          // Placeholders that do not fit are cut off, not reported as an overflow.
+          : SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
               padding: padding,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
             ),

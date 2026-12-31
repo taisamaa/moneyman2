@@ -457,6 +457,7 @@ class BudgetCard extends StatelessWidget {
   static String _paceNote(double spent, double budgeted, double monthFraction) {
     final expected = budgeted * monthFraction / 100;
     final diff = spent - expected;
+    if (spent > budgeted) return 'Over budget by ${usd(spent - budgeted)}.';
     if (diff > budgeted * 0.05) return 'Spending a little fast: ${usd(diff)} past where you would be by now.';
     if (diff < -budgeted * 0.05) return 'Under pace by ${usd(-diff)}.';
     return 'About where you should be this far into the month.';

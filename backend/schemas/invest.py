@@ -25,6 +25,28 @@ class AnchorSet(BaseModel):
     contributions: Optional[float] = None
 
 
+class ContributionProfileSet(BaseModel):
+    """What the yearly limits depend on. Send only what changed."""
+    age_band: Optional[str] = None
+    hsa_family: Optional[bool] = None
+
+
+class ContributionEntrySet(BaseModel):
+    """For one account and tax year: the year-to-date figure from a paystub (null goes back to the bank's), and/or `show`
+    to ask for a limit card when nothing has gone in."""
+    account_id: int
+    year: int
+    contributed: Optional[float] = None
+    show: Optional[bool] = None
+
+
+class ContributionFigureSet(BaseModel):
+    """Correct a limit the app ships with; amount null restores it."""
+    year: int
+    key: str
+    amount: Optional[float] = None
+
+
 class BrokerageTransferConfirm(BaseModel):
     out_txn_id: int
     inv_txn_id: int

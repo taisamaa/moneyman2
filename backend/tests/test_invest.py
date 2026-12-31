@@ -436,3 +436,24 @@ def test_another_ledger_cannot_read_or_change_my_invest_data(client, db):
     assert other.put("/api/invest/tags", json={"account_id": a.id, "group": "hidden"}).status_code == 404
     assert other.put("/api/invest/retirement/anchors", json={"account_id": a.id, "year": 2026, "start_balance": 1}).status_code == 404
     assert other.delete("/api/invest/transfers/links/1").status_code == 404
+
+
+# ── Sections that exist ──────────────────────────────────────────────────────
+
+def test_the_invest_tab_offers_only_the_sections_the_ledger_has(db):
+    client, _, _ = user_in_new_ledger("sections-only")
+    assert client.get("/api/invest/sections").json() == {"savings": False, "retirement": False}
+    _acct(db, client, "Everyday", "Checking", 100)
+    assert client.get("/api/invest/sections").json() == {"savings": False, "retirement": False}
+    _acct(db, client, "Work plan", "401k", 1000, investment=True)
+    assert client.get("/api/invest/sections").json() == {"savings": False, "retirement": True}
+    _acct(db, client, "Rainy day", "HYSA", 50)
+    assert client.get("/api/invest/sections").json() == {"savings": True, "retirement": True}
+
+
+def test_the_expense_summary_names_the_kinds_the_ledger_has_whatever_the_range(db):
+    client, _, _ = user_in_new_ledger("kinds-present")
+    acct = _acct(db, client, "Everyday2", "Checking", 100)
+    _btxn(client, acct.id, "2024-02-01", 10.0, "Pay")
+    s = client.get("/api/expenses/summary", params={"start": "2026-01-01", "end": "2026-01-31"}).json()
+    assert s["kinds_present"] == ["income"]

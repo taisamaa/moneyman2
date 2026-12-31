@@ -33,6 +33,8 @@ class FakeApi extends Fake implements ApiService {
   Map<String, dynamic>? savedLayout;
   @override
   Future<Map<String, dynamic>> getCardPayments() async => _answer('getCardPayments');
+  @override
+  Future<Map<String, dynamic>> getInvestSections() async => _answer('getInvestSections');
 
   @override
   Future<Map<String, dynamic>> getDashboardLayout() async => _answer('getDashboardLayout');

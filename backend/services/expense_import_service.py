@@ -59,22 +59,34 @@ from services.trip_service import find_active_trip_for
 
 _MAX_TRANSACTIONS = 500
 
-# Internal money movements that must never be counted as spend or income —
-# most commonly a credit card autopay debit from a checking account. Checked
-# *before* sign-based kind inference; a match wins regardless of sign.
-# Deliberately its own flat list (not folded into category rules) so it's
-# obvious where to add new bank wording without touching categorization.
-# These are the specific/narrow patterns safe to apply on ANY account
-# (including checking, where a careless broad "payment" match would
-# misclassify a real outgoing bill payment as billpay).
+# A payment from a bank account to a credit card: hidden, because the purchases it pays for are already counted on the
+# card. Checked *before* sign-based kind inference. These name a card outright, so they are safe on any account.
 BILLPAY_PATTERNS = [
-    r"autopay",
-    r"des:\s*(payment|epay|pymt)",
     r"crcardpmt",
     r"card\s*(payment|pymt)",
     r"credit\s*card\s*pmt",
+    r"credit\s*crd",
+    r"payment\s+to\s+.*\bcard\b",
 ]
 _BILLPAY_RE = re.compile("|".join(BILLPAY_PATTERNS), re.IGNORECASE)
+
+# "Autopay" and ACH "DES:PAYMENT" wording is used by utilities, mortgages and phone companies as much as by card
+# issuers. On a bank account it only means a card payment when a card issuer is named too; on a card's own statement
+# it always does.
+_AUTOMATIC_PAYMENT_RE = re.compile(r"auto\s*pay|des:\s*(payment|epay|pymt)", re.IGNORECASE)
+_CARD_ISSUER_RE = re.compile(
+    r"capital\s*one|chase\s*(card|credit)|amex|american\s*express|discover|citi\s*card|apple\s*card|applecard|barclay|synchrony",
+    re.IGNORECASE,
+)
+
+
+def is_card_payment(description: str, is_credit_card: bool) -> bool:
+    if _BILLPAY_RE.search(description):
+        return True
+    if not _AUTOMATIC_PAYMENT_RE.search(description):
+        return False
+    return is_credit_card or bool(_CARD_ISSUER_RE.search(description))
+
 
 # On a credit card's OWN statement specifically (not checking), a line whose
 # description literally says "payment"/"pymt" is *always* about paying the
@@ -152,7 +164,7 @@ def _infer_kind(description: str, amount: float, is_credit_card: bool = False) -
             return "credit"
         if amount < 0 and _ATM_WITHDRAWAL_RE.search(description):
             return "uncategorized"
-    if _BILLPAY_RE.search(description):
+    if is_card_payment(description, is_credit_card):
         return "billpay"
     if is_credit_card and amount > 0:
         if _CREDIT_CARD_PAYMENT_RE.search(description):

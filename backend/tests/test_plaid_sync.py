@@ -669,3 +669,94 @@ def test_recheck_on_a_bank_that_needs_the_member_does_not_ask_plaid(client, db, 
     resp = client.post(f"/api/plaid/items/{item.id}/recheck")
 
     assert resp.status_code == 400
+
+
+# ── the member's choices survive bank updates; only card payments are hidden (#7, #8) ──
+
+def _sync(db, fake_plaid_client, item, **changes):
+    fake_plaid_client.transactions_sync = lambda req: _sync_response(**changes)
+    return plaid_sync_service.sync_item(db, item)
+
+
+def test_modified_keeps_the_kind_the_member_chose(db, fake_plaid_client, test_user_id):
+    item = _make_item(db, test_user_id)
+    account = _make_account(db, item)
+    txn = _txn("acc-1", "t1", 500.0, "ONLINE MOVE 7731")
+    _sync(db, fake_plaid_client, item, added=[txn])
+    row = db.query(TransactionModel).filter_by(account_id=account.id).one()
+    row.kind = "hysa_to"
+    db.commit()
+
+    _sync(db, fake_plaid_client, item, modified=[txn], next_cursor="c2")
+
+    db.refresh(row)
+    assert row.kind == "hysa_to"
+
+
+def test_modified_reclassifies_when_the_money_turns_around(db, fake_plaid_client, test_user_id):
+    item = _make_item(db, test_user_id)
+    account = _make_account(db, item)
+    _sync(db, fake_plaid_client, item, added=[_txn("acc-1", "t1", 20.0, "STORE")])
+    _sync(db, fake_plaid_client, item, modified=[_txn("acc-1", "t1", -20.0, "STORE")], next_cursor="c2")
+    assert db.query(TransactionModel).filter_by(account_id=account.id).one().kind == "income"
+
+
+@pytest.mark.parametrize("removal_first", [False, True])
+def test_posted_charge_keeps_the_pending_lines_edits(db, fake_plaid_client, test_user_id, removal_first):
+    item = _make_item(db, test_user_id)
+    account = _make_account(db, item)
+    _sync(db, fake_plaid_client, item, added=[dict(_txn("acc-1", "pend", 40.0, "DINER"), pending=True)])
+    row = db.query(TransactionModel).filter_by(account_id=account.id).one()
+    row_id = row.id
+    row.description, row.original_description = "Team lunch", "DINER"
+    row.is_shared, row.others_share = True, 30.0
+    db.commit()
+    posted = dict(_txn("acc-1", "post", 46.0, "DINER"), pending_transaction_id="pend")
+    gone = [{"account_id": "acc-1", "transaction_id": "pend"}]
+
+    if removal_first:  # the removal can arrive on an earlier page than the posted charge
+        pages = iter([
+            _sync_response(removed=gone, has_more=True, next_cursor="p1"),
+            _sync_response(added=[posted], next_cursor="p2"),
+        ])
+        fake_plaid_client.transactions_sync = lambda req: next(pages)
+        plaid_sync_service.sync_item(db, item)
+    else:
+        _sync(db, fake_plaid_client, item, added=[posted], removed=gone, next_cursor="c2")
+
+    db.expire_all()
+    rows = db.query(TransactionModel).filter_by(account_id=account.id).all()
+    assert [(r.id, r.external_id, r.description, r.amount, r.is_shared, r.others_share) for r in rows] == [
+        (row_id, "post", "Team lunch", -46.0, True, 30.0)
+    ]
+
+
+@pytest.mark.parametrize("name,primary,kind", [
+    ("CITY POWER AUTOPAY", None, "expense"),
+    ("WIRELESS DES:PAYMENT ID:1", None, "expense"),
+    # A loan payment the app cannot place is shown for the member to file (see test_income_credits_hysa), never hidden.
+    ("HOME LENDER AUTOPAY", "LOAN_PAYMENTS", "uncategorized"),
+])
+def test_automatic_bills_from_a_bank_account_are_not_hidden(db, fake_plaid_client, test_user_id, name, primary, kind):
+    item = _make_item(db, test_user_id)
+    account = _make_account(db, item)
+    _sync(db, fake_plaid_client, item, added=[_txn("acc-1", "t1", 80.0, name, pfc_primary=primary)])
+    assert db.query(TransactionModel).filter_by(account_id=account.id).one().kind == kind
+
+
+@pytest.mark.parametrize("name", [
+    "CAPITAL ONE AUTOPAY PYMT", "CHASE CREDIT CRD DES:EPAY", "AMEX EPAYMENT DES:PAYMENT", "Payment to Chase card ending in 1234",
+])
+def test_card_payments_from_a_bank_account_stay_hidden(db, fake_plaid_client, test_user_id, name):
+    item = _make_item(db, test_user_id)
+    account = _make_account(db, item)
+    _sync(db, fake_plaid_client, item, added=[_txn("acc-1", "t1", 80.0, name)])
+    assert db.query(TransactionModel).filter_by(account_id=account.id).one().kind == "billpay"
+
+
+def test_plaid_card_payment_category_hides_a_payment_with_no_card_wording(db, fake_plaid_client, test_user_id):
+    item = _make_item(db, test_user_id)
+    account = _make_account(db, item)
+    txn = _cat_txn("acc-1", "t1", 80.0, "ONLINE PMT 991", "LOAN_PAYMENTS", "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT")
+    _sync(db, fake_plaid_client, item, added=[txn])
+    assert db.query(TransactionModel).filter_by(account_id=account.id).one().kind == "billpay"

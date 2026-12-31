@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:frontend/core/error_text.dart';
 import 'package:frontend/core/theme.dart';
+import 'package:frontend/screens/invest/contribution_limits_section.dart';
 import 'package:frontend/screens/investments_screen.dart' show fmtMoney;
 import 'package:frontend/services/api_service.dart';
 import 'package:frontend/widgets/skeleton.dart';
@@ -90,6 +91,7 @@ class _RetirementViewState extends State<RetirementView> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
+        ContributionLimitsSection(api: _api),
         Wrap(spacing: 8, children: [
           for (final y in years) ChoiceChip(key: ValueKey('period-y$y'), label: Text('$y'), selected: _period == 'y$y', onSelected: (_) => _pick('y$y')),
           ChoiceChip(key: const ValueKey('period-l'), label: const Text('Since linking'), selected: _period == 'l', onSelected: (_) => _pick('l')),

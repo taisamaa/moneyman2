@@ -1235,3 +1235,9 @@ development (docs/INSTALLATION.md). aarch64 wheels exist for every compiled depe
 **Chosen:** rulesets on `dev` and `main` (PR, 1 approval, stale approvals dismissed, `pr-target` required, no force push or deletion); code owner review off; only the admin can merge (`update` rule), bypassing from a pull request only; `pr-target` also requires `feature/`, `bugfix/` or `patchfix/` into `dev`.
 **Reason:** the owner's choice. With a single reviewer, an empty bypass list would block all of the owner's own pull requests.
 **Known limits:** the admin bypass also covers the required check. A pull request can edit the workflow it is checked by, so review workflow changes. Supersedes 2026-09-26 "Staying private".
+
+## 2026-12-29 — Card payment pairs are worked out, not stored (#11)
+
+**Decision:** `card_payment_service` pairs the hidden bank line with the hidden card line on each read; nothing is linked or re-kinded
+without the member tapping.
+**Why:** A stored link would need the confirm/reject/unlink machinery transfers have, for a pairing that has only one sensible answer.

@@ -31,7 +31,7 @@ from schemas.expense import (
     TransactionCreate,
     TransactionUpdate,
 )
-from services import name_tidy_service
+from services import card_payment_service, name_tidy_service
 from services import budget_service, budget_snapshot_service, description_rule_service, ledger_service, trip_bucket_service, export_service, expense_import_service, expense_service, plaid_category_service, recurring_service, repayment_service, spread_service
 from core import clock
 
@@ -224,6 +224,12 @@ def delete_transactions(
     point is deleting many at once after a single confirmation."""
     deleted = expense_service.delete_transactions(db, payload.ids, scope)
     return {"deleted": deleted}
+
+
+@router.get("/card-payments")
+def card_payments(db: Session = Depends(get_db), scope: Scope = Depends(get_scope)):
+    """Each card's balance and the payments to it, paired with the bank side."""
+    return card_payment_service.overview(db, scope)
 
 
 @router.get("/summary")

@@ -603,3 +603,10 @@ large sizes less than small ones, so this read about 1.0 at font scale 1.3 and t
 size (`scale(12) / 12`) when sizing for body text.
 **File:** `frontend/lib/screens/dashboard_screen.dart`
 **Caught by:** manual verification on the emulator.
+
+## 2026-12-31 — bugfix/loans-and-dashboard-links — loans recognised by words in their type (#21)
+**What was wrong:** `is_cash_like_type` looked for "loan", "mortgage" and the like. Plaid's `auto`, `home equity` and other loan
+subtypes have none, so what was owed was added to net worth. `DashboardOverview`'s optional callbacks also let the screen leave
+"Review" and "See all" unwired without any error.
+**File:** `backend/services/account_scope_service.py`, `frontend/lib/screens/dashboard_screen.dart`
+**Caught by:** manual verification against a Plaid Sandbox bank with every account type.

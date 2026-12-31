@@ -1269,3 +1269,9 @@ those sections and tabs. Presence ignores date ranges and account filters, so a 
 **Decision:** `dashboard_service.cash_flow` takes spread expenses out of the dated rows and adds their monthly shares
 (`spread_service.expense_total_in_range`) to the month, 30-day and 90-day figures.
 **Why:** It counted the whole charge on the day it was paid, so a month on the chart differed from Expenses and Budget.
+
+## 2026-12-31 — Synced loans are left out of net worth; a huge percent change is not shown (#21)
+
+- Loans are not supported yet, so every Plaid loan subtype is excluded, the same as mortgages and student loans.
+  Only the subtype is stored, so a PayPal credit account still looks like a PayPal cash balance.
+- `netWorthChange` drops the percent when the change is over ten times the starting figure. The dollar change stays.

@@ -13,6 +13,9 @@ class ShellNav {
   /// Which section of the MoneyMap tab to show: 'overview' or 'budgets'. The tab reads this when it opens and whenever it changes.
   static final ValueNotifier<String> moneyMapSection = ValueNotifier('overview');
 
+  /// Set to have the Expenses tab open on the lines that need a decision. The tab clears it once it has.
+  static final ValueNotifier<bool> reviewUncategorized = ValueNotifier(false);
+
   static void open(ShellTab tab, {String? moneyMapSection}) {
     if (moneyMapSection != null) ShellNav.moneyMapSection.value = moneyMapSection;
     request.value = ShellRequest(tab);

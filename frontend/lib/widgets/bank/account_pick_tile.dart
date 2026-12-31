@@ -29,6 +29,7 @@ class AccountPickTile extends StatelessWidget {
     final mask = account['mask'] as String?;
     final subtitle = [if (account['subtype'] != null) account['subtype'] as String, if (mask != null) '••$mask'].join(' · ');
     final candidate = account['adopt_candidate'] as Map<String, dynamic>?;
+    final duplicate = account['duplicate_of'] as Map<String, dynamic>?;
     // A Material, not a coloured box: a list tile paints its tap ripple on the nearest Material, which a box with a colour would hide.
     return Material(
       color: AppTheme.surfaceHigh,
@@ -43,6 +44,25 @@ class AccountPickTile extends StatelessWidget {
             title: Text(account['name'] as String? ?? 'Account', style: TextStyle(color: AppTheme.text, fontWeight: FontWeight.w500)),
             subtitle: Text(subtitle, style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
           ),
+          if (duplicate != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                children: [
+                  Icon(Icons.copy_all_rounded, size: 16, color: AppTheme.amber),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      selected
+                          ? 'Already added as "${duplicate['name']}". Adding it again counts its money twice.'
+                          : 'Already added as "${duplicate['name']}".',
+                      key: ValueKey('dup-text-$id'),
+                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted, height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (candidate != null && selected)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),

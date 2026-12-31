@@ -286,6 +286,53 @@ def _looks_like(account: AccountModel, option: PlaidAccountOption) -> bool:
     return name == (option.name or "").lower()
 
 
+def _mark_duplicates(db: Session, scope: Scope, item: PlaidItemModel, options: List[PlaidAccountOption]) -> None:
+    """Flag options that another working connection to this bank already added. The last digits and kind are asked from that connection,
+    so a renamed account is still recognised; a connection that cannot answer is matched on the account's name."""
+    if not item.institution_id:
+        return
+    others = (
+        db.query(PlaidItemModel)
+        .filter(
+            PlaidItemModel.ledger_id == scope.ledger_id,
+            PlaidItemModel.id != item.id,
+            PlaidItemModel.purpose == item.purpose,
+            PlaidItemModel.institution_id == item.institution_id,
+            PlaidItemModel.status != "disconnected",
+            PlaidItemModel.health != plaid_errors.REVOKED,
+        )
+        .all()
+    )
+    for other in others:
+        accounts = (
+            db.query(AccountModel)
+            .filter(AccountModel.ledger_id == scope.ledger_id, AccountModel.plaid_item_id == other.id)
+            .order_by(AccountModel.id)
+            .all()
+        )
+        if not accounts:
+            continue
+        live = {}
+        if other.health == plaid_errors.HEALTHY:  # a bank that is failing is left to its own backoff
+            try:
+                client = get_plaid_client_for_item(db, other)
+                token = plaid_crypto.decrypt_token(other.access_token_encrypted)
+                for a in client.accounts_get(AccountsGetRequest(access_token=token))["accounts"]:
+                    subtype = str(a["subtype"]) if a.get("subtype") is not None else None
+                    live[a["account_id"]] = (a.get("mask"), subtype)
+            except (plaid.ApiException, ValueError, HTTPException) as e:
+                logger.info("Could not read accounts of item %s to look for duplicates: %s", other.id, e)
+        for account in accounts:
+            seen = live.get(account.plaid_account_id)
+            for opt in options:
+                if opt.duplicate_of is not None:
+                    continue
+                same = seen == (opt.mask, opt.subtype) if seen and opt.mask else _looks_like(account, opt)
+                if same:
+                    opt.duplicate_of = {"account_id": account.id, "name": account.name}
+                    break
+
+
 def list_available_accounts(db: Session, item_id: int, scope: Scope) -> List[PlaidAccountOption]:
     """Accounts Plaid reports under this Item, not yet persisted locally —
     powers the in-app account picker. Excludes any Plaid account already
@@ -345,6 +392,7 @@ def list_available_accounts(db: Session, item_id: int, scope: Scope) -> List[Pla
             taken.add(old.id)
             opt.adopt_candidate = {"account_id": old.id, "name": old.name, "balance": old.balance}
             break
+    _mark_duplicates(db, scope, item, options)
     logger.info(
         "Plaid accounts_get for item %s (user %s): %s account(s) from Plaid, "
         "%s already committed, %s offered to the picker.",

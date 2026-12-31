@@ -610,3 +610,8 @@ subtypes have none, so what was owed was added to net worth. `DashboardOverview`
 "Review" and "See all" unwired without any error.
 **File:** `backend/services/account_scope_service.py`, `frontend/lib/screens/dashboard_screen.dart`
 **Caught by:** manual verification against a Plaid Sandbox bank with every account type.
+
+## 2026-12-31 — Matching a second link's accounts by stored name alone
+
+Accounts can be renamed, which removes the `••mask` the name carried. Ask the existing connection for masks and fall back to the name only
+when it cannot answer (#23).

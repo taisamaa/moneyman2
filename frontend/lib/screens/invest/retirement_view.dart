@@ -115,6 +115,8 @@ class _RetirementViewState extends State<RetirementView> {
     final pct = t['growth_pct'] as num?;
     final growth = (t['growth'] as num?) ?? 0;
     final incomplete = (_data['incomplete'] as num?)?.toInt() ?? 0;
+    // No account has its figures yet: the sums would be zero, which reads as "nothing put in, nothing gained".
+    final unknown = _accounts.isNotEmpty && incomplete >= _accounts.length;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: AppTheme.surfaceHigh),
@@ -124,8 +126,11 @@ class _RetirementViewState extends State<RetirementView> {
         Text(fmtMoney((_data['total_balance'] as num?) ?? 0), key: const ValueKey('ret-balance'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: _stat('You put in', fmtMoney((t['put_in'] as num?) ?? 0), const ValueKey('ret-put'))),
-          Expanded(child: _stat('Growth', '${growth >= 0 ? '+' : ''}${fmtMoney(growth)}${pct != null ? ' (${pct.toStringAsFixed(1)}%)' : ''}', const ValueKey('ret-growth'), color: growth >= 0 ? AppTheme.green : AppTheme.red)),
+          Expanded(child: _stat('You put in', unknown ? '—' : fmtMoney((t['put_in'] as num?) ?? 0), const ValueKey('ret-put'))),
+          Expanded(
+              child: _stat('Growth', unknown ? '—' : '${growth >= 0 ? '+' : ''}${fmtMoney(growth)}${pct != null ? ' (${pct.toStringAsFixed(1)}%)' : ''}',
+                  const ValueKey('ret-growth'),
+                  color: unknown ? null : (growth >= 0 ? AppTheme.green : AppTheme.red))),
         ]),
         if (incomplete > 0)
           Padding(padding: const EdgeInsets.only(top: 8), child: Text('$incomplete ${incomplete == 1 ? 'account needs' : 'accounts need'} a number from you before it counts here.', key: const ValueKey('ret-incomplete'), style: TextStyle(fontSize: 12, color: AppTheme.amber))),

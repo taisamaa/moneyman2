@@ -128,6 +128,23 @@ def set_tag(db: Session, scope: Scope, account_id: int, ticker: Optional[str], g
     return {"account_id": account.id, "ticker": ticker, "group": group, "kind": kind}
 
 
+# ── Which sections exist ─────────────────────────────────────────────────────
+
+def sections(db: Session, scope: Scope) -> dict:
+    """Which parts of the Invest tab have something to show, from the ledger's accounts (linked or hand-entered). A hidden account
+    still counts for Savings, so it can be shown again from there."""
+    tags = load_tags(db, scope.ledger_id)
+    savings_present = retirement_present = False
+    accounts = db.query(AccountModel).filter(AccountModel.id.in_(ledger_service.account_ids(db, scope))).all()
+    tagged = {account_id for account_id, _ in tags}
+    for a in accounts:
+        if account_group(a, tags) == "retirement":
+            retirement_present = retirement_present or a.is_investment
+        elif a.is_investment or is_cash_like_account(a) or a.id in tagged:
+            savings_present = True
+    return {"savings": savings_present, "retirement": retirement_present}
+
+
 # ── Savings ──────────────────────────────────────────────────────────────────
 
 def _item(key: str, account: AccountModel, ticker: Optional[str], holding_id: Optional[int], name: str, value: float, group: str, kind: Optional[str],

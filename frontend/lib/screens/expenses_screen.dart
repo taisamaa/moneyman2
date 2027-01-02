@@ -15,11 +15,13 @@ import 'package:frontend/core/spend_total.dart';
 import 'package:frontend/widgets/shared_expense_section.dart';
 import 'package:frontend/widgets/spread_section.dart';
 import 'package:frontend/core/data_signal.dart';
+import 'package:frontend/core/shell_nav.dart';
 import 'package:frontend/screens/accounts_sync_screen.dart';
 import 'package:frontend/screens/transaction_search_screen.dart';
 import 'package:frontend/services/api_service.dart';
 import 'package:frontend/widgets/add_row_button.dart';
 import 'package:frontend/widgets/kind_tabs.dart';
+import 'package:frontend/widgets/card_payments_section.dart';
 import 'package:frontend/widgets/rename_rule_sheet.dart';
 import 'package:frontend/widgets/app_badge.dart';
 import 'package:frontend/widgets/app_notice.dart';
@@ -202,6 +204,26 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     }
   }
 
+  /// Spending, plus each other view the ledger has ever had a line for. An older server says nothing, so it gets them all.
+  List<KindTabSpec> get _tabs {
+    final present = (_summary?['kinds_present'] as List<dynamic>?)?.toSet();
+    final unknown = _summary != null && present == null;
+    bool has(String view, List<String> kinds) => unknown || _kind == view || (present != null && kinds.any(present.contains));
+    return [
+      KindTabSpec(value: 'expense', label: 'Spending', accent: AppTheme.text),
+      if (has('income', ['income'])) KindTabSpec(value: 'income', label: 'Income', accent: AppTheme.green),
+      if (has('credit', ['credit'])) KindTabSpec(value: 'credit', label: 'Credits', accent: _kCreditColor),
+      if (has('hysa', ['hysa_from', 'hysa_to'])) KindTabSpec(value: 'hysa', label: 'HYSA', accent: _kHysaColor),
+      if (has('uncategorized', ['uncategorized', 'billpay']))
+        KindTabSpec(
+          value: 'uncategorized',
+          label: 'Uncategorized',
+          accent: _kUncategorizedColor,
+          badge: (_summary?['uncategorized_count'] as num?)?.toInt() ?? 0,
+        ),
+    ];
+  }
+
   List<dynamic> get _kindCategories => _categories.where((c) => c['kind'] == _kind).toList();
 
   // Lookup used to attach a category's icon/color to rows that only carry a
@@ -217,19 +239,36 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   void initState() {
     super.initState();
     _loadDismissedBookingIds();
+    _takeReviewRequest();
     _load();
     DataSignal.transactions.addListener(_onTransactionsChanged);
+    ShellNav.reviewUncategorized.addListener(_onReviewRequest);
+  }
+
+  /// The Dashboard counts undecided lines from all time, so the list it opens does too.
+  bool _takeReviewRequest() {
+    if (!ShellNav.reviewUncategorized.value) return false;
+    _kind = 'uncategorized';
+    _uncatView = 'review';
+    _range = 'all';
+    ShellNav.reviewUncategorized.value = false;
+    return true;
+  }
+
+  void _onReviewRequest() {
+    if (mounted && _takeReviewRequest()) _load();
   }
 
   @override
   void dispose() {
     DataSignal.transactions.removeListener(_onTransactionsChanged);
+    ShellNav.reviewUncategorized.removeListener(_onReviewRequest);
     super.dispose();
   }
 
-  /// Another screen changed transactions in bulk (tidied names, an import): reload the list.
+  /// Transactions changed (a saved edit, tidied names, an import): refresh in place, keeping the member's place in the list.
   void _onTransactionsChanged() {
-    if (mounted) _load();
+    if (mounted) _load(quiet: true);
   }
 
   Future<void> _loadDismissedBookingIds() async {
@@ -294,9 +333,16 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     );
   }
 
-  Future<void> _load() async {
+  int _loads = 0;
+  // Keeps the card payments section's figures when a line above it appears or disappears.
+  final _cardPaymentsKey = GlobalKey();
+
+  /// [quiet] keeps the list on screen while it refreshes. The spinner replaces the list and so sends the member back to the top,
+  /// wrong for something they did far down it.
+  Future<void> _load({bool quiet = false}) async {
     setState(() {
-      _loading = true;
+      _loads++;
+      _loading = !quiet;
       _error = null;
     });
     try {
@@ -516,6 +562,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true, // a full-height sheet stops below the status bar
       builder: (_) => _CategorySheet(
         transaction: txn,
         categories: _categories,
@@ -543,7 +590,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         },
       ),
     );
-    if (changed == true || sharedTouched) _load();
+    if (changed == true || sharedTouched) _load(quiet: true); // the member stays where they were in the list
   }
 
   @override
@@ -614,26 +661,19 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       ],
                       const SizedBox(height: 16),
                       _NetStrip(summary: _summary),
-                      const SizedBox(height: 16),
-                      KindTabs(
-                        kind: _kind,
-                        tabs: [
-                          KindTabSpec(value: 'expense', label: 'Spending', accent: AppTheme.text),
-                          KindTabSpec(value: 'income', label: 'Income', accent: AppTheme.green),
-                          KindTabSpec(value: 'credit', label: 'Credits', accent: _kCreditColor),
-                          KindTabSpec(value: 'hysa', label: 'HYSA', accent: _kHysaColor),
-                          KindTabSpec(
-                            value: 'uncategorized',
-                            label: 'Uncategorized',
-                            accent: _kUncategorizedColor,
-                            badge: (_summary?['uncategorized_count'] as num?)?.toInt() ?? 0,
-                          ),
-                        ],
-                        onChanged: (k) {
-                          setState(() => _kind = k);
-                          _load();
-                        },
-                      ),
+                      if (_tabs.length > 1) ...[
+                        const SizedBox(height: 16),
+                        KindTabs(
+                          // A new set of tabs needs a new controller.
+                          key: ValueKey(_tabs.map((t) => t.value).join(',')),
+                          kind: _kind,
+                          tabs: _tabs,
+                          onChanged: (k) {
+                            setState(() => _kind = k);
+                            _load();
+                          },
+                        ),
+                      ],
                       // The Uncategorized tab can sit off the edge of a phone-width tab bar, so lines waiting for a decision
                       // are also flagged right here, with a way straight in.
                       if (_kind != 'uncategorized' && ((_summary?['uncategorized_count'] as num?)?.toInt() ?? 0) > 0) ...[
@@ -732,6 +772,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       ..._buildTransactionList(),
                       const SizedBox(height: 28),
                       _CreditCardsSection(cards: _creditCards.where((c) => c['is_plaid_linked'] != true).toList(), onAddCard: _openAddCreditCard),
+                      // Rebuilt with every reload of the screen, so a change made above is reflected.
+                      CardPaymentsSection(key: _cardPaymentsKey, revision: _loads, api: _api, onChanged: () => _load(quiet: true)),
                       if (_plaidAccounts.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         _ConnectedAccountsSummary(

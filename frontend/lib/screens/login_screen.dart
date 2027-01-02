@@ -18,6 +18,9 @@ String? extractInviteToken(String input) {
   final uri = Uri.tryParse(trimmed);
   final fromQuery = uri?.queryParameters['token'];
   if (fromQuery != null && fromQuery.isNotEmpty) return fromQuery;
+  // The link the app shares is the web page: <server>/invite/<token>.
+  final path = uri?.pathSegments.where((s) => s.isNotEmpty).toList() ?? const <String>[];
+  if (path.length >= 2 && path[path.length - 2] == 'invite') return path.last;
   // Not a URL (or no token param) — treat the whole input as a bare token.
   return uri != null && uri.hasScheme ? null : trimmed;
 }
@@ -164,7 +167,13 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
     final token = input == null ? null : extractInviteToken(input);
-    if (token == null || !mounted) return;
+    if (!mounted) return;
+    if (token == null) {
+      if (input != null && input.trim().isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("That doesn't look like an invite link or code.")));
+      }
+      return;
+    }
     Navigator.push(context, MaterialPageRoute(builder: (_) => AcceptInviteScreen(token: token)));
   }
 

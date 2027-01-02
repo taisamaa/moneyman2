@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:frontend/core/error_text.dart';
 import 'package:frontend/core/theme.dart';
+import 'package:frontend/screens/invest/contribution_limits_section.dart';
 import 'package:frontend/screens/investments_screen.dart' show fmtMoney;
 import 'package:frontend/services/api_service.dart';
 import 'package:frontend/widgets/skeleton.dart';
@@ -90,6 +91,7 @@ class _RetirementViewState extends State<RetirementView> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
+        ContributionLimitsSection(api: _api),
         Wrap(spacing: 8, children: [
           for (final y in years) ChoiceChip(key: ValueKey('period-y$y'), label: Text('$y'), selected: _period == 'y$y', onSelected: (_) => _pick('y$y')),
           ChoiceChip(key: const ValueKey('period-l'), label: const Text('Since linking'), selected: _period == 'l', onSelected: (_) => _pick('l')),
@@ -113,6 +115,8 @@ class _RetirementViewState extends State<RetirementView> {
     final pct = t['growth_pct'] as num?;
     final growth = (t['growth'] as num?) ?? 0;
     final incomplete = (_data['incomplete'] as num?)?.toInt() ?? 0;
+    // No account has its figures yet: the sums would be zero, which reads as "nothing put in, nothing gained".
+    final unknown = _accounts.isNotEmpty && incomplete >= _accounts.length;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: AppTheme.surfaceHigh),
@@ -122,8 +126,11 @@ class _RetirementViewState extends State<RetirementView> {
         Text(fmtMoney((_data['total_balance'] as num?) ?? 0), key: const ValueKey('ret-balance'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: _stat('You put in', fmtMoney((t['put_in'] as num?) ?? 0), const ValueKey('ret-put'))),
-          Expanded(child: _stat('Growth', '${growth >= 0 ? '+' : ''}${fmtMoney(growth)}${pct != null ? ' (${pct.toStringAsFixed(1)}%)' : ''}', const ValueKey('ret-growth'), color: growth >= 0 ? AppTheme.green : AppTheme.red)),
+          Expanded(child: _stat('You put in', unknown ? '—' : fmtMoney((t['put_in'] as num?) ?? 0), const ValueKey('ret-put'))),
+          Expanded(
+              child: _stat('Growth', unknown ? '—' : '${growth >= 0 ? '+' : ''}${fmtMoney(growth)}${pct != null ? ' (${pct.toStringAsFixed(1)}%)' : ''}',
+                  const ValueKey('ret-growth'),
+                  color: unknown ? null : (growth >= 0 ? AppTheme.green : AppTheme.red))),
         ]),
         if (incomplete > 0)
           Padding(padding: const EdgeInsets.only(top: 8), child: Text('$incomplete ${incomplete == 1 ? 'account needs' : 'accounts need'} a number from you before it counts here.', key: const ValueKey('ret-incomplete'), style: TextStyle(fontSize: 12, color: AppTheme.amber))),
@@ -131,10 +138,17 @@ class _RetirementViewState extends State<RetirementView> {
     );
   }
 
-  Widget _stat(String label, String value, Key key, {Color? color, double size = 16}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _stat(String label, String value, Key key, {Color? color, double size = 16}) => Padding(
+      padding: const EdgeInsets.only(right: 8), // keeps two shrunk amounts apart
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-        Text(value, key: key, style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: color)),
-      ]);
+        // An amount is one word: shrink it in a narrow column, never break it.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, key: key, softWrap: false, style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: color)),
+        ),
+      ]));
 
   Widget _account(Map<String, dynamic> a) {
     final needs = ((a['needs'] as List?) ?? const []).map((e) => e as String).toList();
@@ -178,11 +192,14 @@ class _RetirementViewState extends State<RetirementView> {
           ]),
         ],
         const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: Text(dataFrom == null ? 'No Plaid activity yet' : 'Plaid data from $dataFrom', key: ValueKey('ret-from-$id'), style: TextStyle(fontSize: 12, color: AppTheme.textFaint))),
-          if (a['partial'] == true) Text('Partial year', key: ValueKey('ret-partial-$id'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.amber)),
-          if (growth != null && isYear) TextButton(key: ValueKey('ret-edit-$id'), onPressed: () => _type(a), child: const Text('Edit numbers')),
-        ]),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 4, children: [
+            Text(dataFrom == null ? 'No Plaid activity yet' : 'Plaid data from $dataFrom', key: ValueKey('ret-from-$id'), style: TextStyle(fontSize: 12, color: AppTheme.textFaint)),
+            if (a['partial'] == true) Text('Partial year', key: ValueKey('ret-partial-$id'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.amber)),
+            if (growth != null && isYear) TextButton(key: ValueKey('ret-edit-$id'), onPressed: () => _type(a), child: const Text('Edit numbers')),
+          ]),
+        ),
       ]),
     );
   }

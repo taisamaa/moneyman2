@@ -216,3 +216,61 @@ def test_an_ordinary_new_account_is_not_matched_against_anything(client, db, fak
     acct = db.query(AccountModel).filter(AccountModel.plaid_item_id == new_id).one()
     assert acct.plaid_adopt_dedup is False
     assert _sync_with(fake_plaid_client, db, item, [_plaid_txn("a1", "t1", date(2026, 8, 1), -1.0, "X")])["added"] == 1
+
+
+# ── the same bank linked a second time while the first link still works ────────
+
+def _second_link(client, fake, first_accounts, new_mask="1111"):
+    """accounts_get answers per connection: the old one lists what it holds, the new one what Plaid now offers."""
+    fake.item_public_token_exchange = lambda req: {"access_token": "new-token", "item_id": "new-item"}
+    offered = [{"account_id": "new-acc-1", "name": "Plaid Checking", "mask": new_mask, "type": "depository", "subtype": "checking",
+                "balances": {"current": 250.0}}]
+    fake.accounts_get = lambda req: {"accounts": first_accounts if req.access_token == "old-token" else offered}
+    return client.post("/api/plaid/exchange_public_token", json={"public_token": "pt", "institution_id": "ins_1",
+                                                                  "institution_name": "Platypus Bank"}).json()["item"]["id"]
+
+
+_HELD = [{"account_id": "old-acc-1", "name": "Plaid Checking", "mask": "1111", "type": "depository", "subtype": "checking",
+          "balances": {"current": 100.0}}]
+
+
+def test_an_account_another_working_link_already_added_is_flagged_even_after_a_rename(client, db, fake_plaid_client, test_user_id):
+    old = _old_item(db, test_user_id, status="active")
+    acct = _old_account(db, old, name="House money")
+    new_id = _second_link(client, fake_plaid_client, _HELD)
+    option = client.get(f"/api/plaid/items/{new_id}/accounts").json()[0]
+    assert option["duplicate_of"] == {"account_id": acct.id, "name": "House money"}
+    assert option["adopt_candidate"] is None
+
+
+def test_a_different_account_at_the_same_bank_is_not_a_duplicate(client, db, fake_plaid_client, test_user_id):
+    old = _old_item(db, test_user_id, status="active")
+    _old_account(db, old)
+    new_id = _second_link(client, fake_plaid_client, _HELD, new_mask="2222")
+    assert client.get(f"/api/plaid/items/{new_id}/accounts").json()[0]["duplicate_of"] is None
+
+
+def test_a_failing_link_is_not_asked_and_its_accounts_are_matched_by_name(client, db, fake_plaid_client, test_user_id):
+    old = _old_item(db, test_user_id, status="error", health="needs_login")
+    acct = _old_account(db, old)
+    new_id = _second_link(client, fake_plaid_client, [])
+    assert client.get(f"/api/plaid/items/{new_id}/accounts").json()[0]["duplicate_of"] == {"account_id": acct.id, "name": acct.name}
+
+
+def test_duplicates_are_found_in_real_sdk_objects(client, db, fake_plaid_client, test_user_id):
+    """Plaid's subtype is an SDK enum object, not a string (invariant 18): both sides must read it the same way."""
+    from plaid.model.account_balance import AccountBalance
+    from plaid.model.account_base import AccountBase
+    from plaid.model.account_subtype import AccountSubtype
+    from plaid.model.account_type import AccountType
+
+    def sdk(account_id):
+        return AccountBase(account_id=account_id, name="Plaid Checking", official_name=None, mask="1111",
+                           type=AccountType("depository"), subtype=AccountSubtype("checking"),
+                           balances=AccountBalance(available=None, current=100.0, limit=None, iso_currency_code="USD", unofficial_currency_code=None))
+
+    old = _old_item(db, test_user_id, status="active")
+    acct = _old_account(db, old, name="House money")
+    new_id = _second_link(client, fake_plaid_client, [])
+    fake_plaid_client.accounts_get = lambda req: {"accounts": [sdk("old-acc-1" if req.access_token == "old-token" else "new-acc-1")]}
+    assert client.get(f"/api/plaid/items/{new_id}/accounts").json()[0]["duplicate_of"] == {"account_id": acct.id, "name": "House money"}

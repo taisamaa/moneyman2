@@ -42,13 +42,14 @@ List<dynamic> filterNetWorthPoints(List<dynamic> points, String range, {DateTime
 }
 
 /// How much net worth changed across [points] (oldest first): dollars and percent, or null with fewer than two points or no starting value.
+/// The percent is left out when the change is over ten times where it started: that start was mostly accounts not added yet.
 ({double amount, double? pct})? netWorthChange(List<dynamic> points) {
   if (points.length < 2) return null;
   final first = points.first['net_worth'];
   final last = points.last['net_worth'];
   if (first is! num || last is! num) return null;
   final amount = (last - first).toDouble();
-  return (amount: amount, pct: first == 0 ? null : amount / first.abs() * 100);
+  return (amount: amount, pct: amount.abs() > first.abs() * 10 ? null : amount / first.abs() * 100);
 }
 
 /// Three small tiles: the change over the past month, the year to date, and the last 12 months.

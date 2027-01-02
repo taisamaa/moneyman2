@@ -1229,3 +1229,57 @@ development (docs/INSTALLATION.md). aarch64 wheels exist for every compiled depe
 **Left as is, and written in the README:** emoji and non-Latin text still fetch a fallback font from Google when typed into a name.
 **Checks:** Playwright network log from login to dashboard lists no non-local request; a browser test (`--platform chrome`) shows no Plaid script at start, one after two calls, and a readable failure with the script removed when offline.
 
+
+## 2026-12-24 — Branch rulesets applied on the public repo
+**Approaches considered:** org with a reviewer team vs. personal account; required code owner review vs. plain approval; empty bypass list vs. admin bypass.
+**Chosen:** rulesets on `dev` and `main` (PR, 1 approval, stale approvals dismissed, `pr-target` required, no force push or deletion); code owner review off; only the admin can merge (`update` rule), bypassing from a pull request only; `pr-target` also requires `feature/`, `bugfix/` or `patchfix/` into `dev`.
+**Reason:** the owner's choice. With a single reviewer, an empty bypass list would block all of the owner's own pull requests.
+**Known limits:** the admin bypass also covers the required check. A pull request can edit the workflow it is checked by, so review workflow changes. Supersedes 2026-09-26 "Staying private".
+
+## 2026-12-29 — Card payment pairs are worked out, not stored (#11)
+
+**Decision:** `card_payment_service` pairs the hidden bank line with the hidden card line on each read; nothing is linked or re-kinded
+without the member tapping.
+**Why:** A stored link would need the confirm/reject/unlink machinery transfers have, for a pairing that has only one sensible answer.
+
+## 2026-12-29 — A bank update never changes a line's kind; only card payments are hidden (#7, #8)
+
+- `plaid_sync_service._apply_bank_update` keeps the kind unless the amount's sign flips. A posted charge with a
+  `pending_transaction_id` takes over the pending row (edits, sharing, tags and links survive); removals are applied after
+  every page, so the pending row is never deleted first. No "member edited this" column was needed.
+- "Autopay" / "DES:PAYMENT" wording hides a bank line only when a card issuer is also named
+  (`expense_import_service.is_card_payment`), or when Plaid says `LOAN_PAYMENTS_CREDIT_CARD_PAYMENT`. Rows already hidden
+  are not rewritten.
+
+## 2026-12-29 — Contribution limits ship in the code; cards follow the ledger's accounts (#10)
+
+- IRS figures are a dict in `contribution_limits_service` (no IRS API exists, and the IRS limits page lagged the 2027
+  announcement, so it is not scraped). Members can correct a figure per ledger.
+- A card appears only when money went into one of its accounts this year or last, or the member asked. Unknown is never 0.
+- Additive routes only, so `API_VERSION` is unchanged; an app talking to an older server shows no section.
+
+## 2026-12-29 — What a screen offers follows what the ledger holds (#9)
+
+**Decision:** The server answers what exists (`GET /api/invest/sections`, `kinds_present` on the expense summary) and the app offers only
+those sections and tabs. Presence ignores date ranges and account filters, so a tab does not vanish because a month is empty.
+**Why:** Deciding in the app would need every account and every transaction fetched first, and the two would drift.
+
+## 2026-12-31 — The dashboard measures spread expenses the way the Expenses summary does (#19)
+
+**Decision:** `dashboard_service.cash_flow` takes spread expenses out of the dated rows and adds their monthly shares
+(`spread_service.expense_total_in_range`) to the month, 30-day and 90-day figures.
+**Why:** It counted the whole charge on the day it was paid, so a month on the chart differed from Expenses and Budget.
+
+## 2026-12-31 — Synced loans are left out of net worth; a huge percent change is not shown (#21)
+
+- Loans are not supported yet, so every Plaid loan subtype is excluded, the same as mortgages and student loans.
+  Only the subtype is stored, so a PayPal credit account still looks like a PayPal cash balance.
+- `netWorthChange` drops the percent when the change is over ten times the starting figure. The dollar change stays.
+
+## 2026-12-31 — A bank linked twice leaves the repeated accounts unticked (#23)
+
+**Decision:** The account picker marks an account another working connection to the same institution already added (`duplicate_of`):
+same last digits and subtype, asked from that connection, or the account's name when it cannot answer. The app leaves it unticked and
+says why; it is not blocked, because two people can hold look-alike accounts at one bank. A link with nothing new offers to drop itself.
+A new link is also synced at once.
+**Why:** Every account was preselected, so linking a bank again doubled it in net worth.

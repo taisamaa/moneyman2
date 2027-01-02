@@ -138,16 +138,18 @@ class _MfaEnrollScreenState extends State<MfaEnrollScreen> {
                           style: TextStyle(color: AppTheme.textMuted, fontSize: 12),
                         ),
                         const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppTheme.text,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: QrImageView(
-                            data: _provisioningUri ?? '',
-                            size: 200,
-                            backgroundColor: Colors.white,
+                        Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppTheme.text,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: QrImageView(
+                              data: _provisioningUri ?? '',
+                              size: 200,
+                              backgroundColor: Colors.white,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),

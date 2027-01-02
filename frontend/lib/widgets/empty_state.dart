@@ -44,13 +44,20 @@ class EmptyStateView extends StatelessWidget {
           child: Icon(icon, size: 32, color: AppTheme.textDisabled),
         ),
         const SizedBox(height: 16),
-        Text(
-          title,
-          style: TextStyle(color: titleColor, fontSize: 16, fontWeight: FontWeight.w500),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: titleColor, fontSize: 16, fontWeight: FontWeight.w500),
+          ),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 4),
-          Text(subtitle!, style: TextStyle(color: AppTheme.textFaint, fontSize: 14)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(subtitle!, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.textFaint, fontSize: 14)),
+          ),
         ],
         if (onAdd != null) ...[
           const SizedBox(height: 20),

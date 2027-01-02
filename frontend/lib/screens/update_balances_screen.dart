@@ -149,7 +149,13 @@ class _UpdateBalancesScreenState extends State<UpdateBalancesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Update Balances')),
       body: SafeArea(
-        child: Column(
+        child: widget.accounts.isEmpty
+            ? const EmptyStateView(
+                icon: Icons.sync_rounded,
+                title: 'Nothing to update by hand',
+                subtitle: 'Synced accounts get their balances from your bank.',
+              )
+            : Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),

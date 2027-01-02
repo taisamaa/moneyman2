@@ -79,6 +79,9 @@ class PlaidAccountOption(BaseModel):
     current_balance: Optional[float] = None
     # An existing account from a connection that is gone which this one looks like (same last digits and kind). The app pre-selects it.
     adopt_candidate: Optional[dict] = None
+    # An account that a WORKING connection to the same bank already added (the bank was linked a second time). Adding it again would
+    # count its money twice, so the app leaves it unticked.
+    duplicate_of: Optional[dict] = None
 
 
 class PlaidAccountSelection(BaseModel):

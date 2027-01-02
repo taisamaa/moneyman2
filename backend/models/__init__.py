@@ -5,7 +5,7 @@ from models.balance_history import BalanceHistoryModel
 from models.income_source import IncomeSourceModel, AccountDepositModel
 from models.expense_repayment import ExpenseRepaymentModel
 from models.expense_spread import ExpenseSpreadModel
-from models.invest import InvestSettingModel, InvestTagModel, RetirementAnchorModel, TransferLinkModel
+from models.invest import ContributionEntryModel, ContributionFigureModel, ContributionProfileModel, InvestSettingModel, InvestTagModel, RetirementAnchorModel, TransferLinkModel
 from models.bucket_history import BucketHistoryModel
 from models.dashboard_layout import DashboardLayoutModel
 from models.home_scenario import HomeScenarioModel

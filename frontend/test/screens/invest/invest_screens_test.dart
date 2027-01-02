@@ -220,6 +220,12 @@ void main() {
       expect(find.byKey(const ValueKey('ret-partial-4')), findsNothing);
     });
 
+    testWidgets('with no account complete, the totals are unknown rather than zero', (tester) async {
+      await _open(tester, RetirementView(api: FakeApi()..responses['getRetirement'] = ret(needs: true)));
+      expect(_text(tester, 'ret-put'), '—');
+      expect(_text(tester, 'ret-growth'), '—');
+    });
+
     testWidgets('an account with no start balance asks for it instead of showing a made-up number, and the sheet saves what is typed', (tester) async {
       final api = FakeApi()..responses['getRetirement'] = ret(needs: true);
       await _open(tester, RetirementView(api: api));
@@ -273,6 +279,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final api = FakeApi()
+      ..responses['getInvestSections'] = {'savings': true, 'retirement': true}
       ..responses['getSavings'] = _savings()
       ..responses['getRetirement'] = {'period': 'y2026', 'years': [2026], 'total_balance': 1, 'incomplete': 0, 'totals': {}, 'accounts': []};
     await tester.pumpWidget(MaterialApp(theme: AppTheme.darkTheme, home: InvestHubScreen(api: api)));
@@ -281,5 +288,16 @@ void main() {
     await tester.tap(find.text('Retirement'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('view-retirement')), findsOneWidget);
+  });
+
+  testWidgets('the hub offers only the sections the ledger has', (tester) async {
+    final api = FakeApi()
+      ..responses['getInvestSections'] = {'savings': false, 'retirement': true}
+      ..responses['getRetirement'] = {'period': 'y2026', 'years': [2026], 'total_balance': 1, 'incomplete': 0, 'totals': {}, 'accounts': []};
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.darkTheme, home: InvestHubScreen(api: api)));
+    await tester.pumpAndSettle();
+    expect(find.text('Savings'), findsNothing);
+    expect(find.byKey(const ValueKey('view-retirement')), findsOneWidget);
+    expect(find.text('All accounts'), findsOneWidget);
   });
 }

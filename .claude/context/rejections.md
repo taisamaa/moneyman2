@@ -596,3 +596,22 @@ Tried: the old line reader took any line with a date and an amount. Ruled out: "
 **Rule violated:** none written; a general rule for any screen that fires a request on a control that can be tapped repeatedly: number the request and ignore answers that are not the newest.
 **File:** `frontend/lib/screens/import_expenses_screen.dart` (`_previewSeq`)
 **Caught by:** manual verification on a phone against the test world (the unit tests cannot reach this screen: it builds its own API client and file picker).
+
+## 2026-12-31 — bugfix/walkthrough-findings — text scale measured on a large sample read as unscaled (#19)
+**What was wrong:** The dashboard header grew with `MediaQuery.textScalerOf(context).scale(100) / 100`. Android 14+ scales
+large sizes less than small ones, so this read about 1.0 at font scale 1.3 and the header still overflowed. Sample a small
+size (`scale(12) / 12`) when sizing for body text.
+**File:** `frontend/lib/screens/dashboard_screen.dart`
+**Caught by:** manual verification on the emulator.
+
+## 2026-12-31 — bugfix/loans-and-dashboard-links — loans recognised by words in their type (#21)
+**What was wrong:** `is_cash_like_type` looked for "loan", "mortgage" and the like. Plaid's `auto`, `home equity` and other loan
+subtypes have none, so what was owed was added to net worth. `DashboardOverview`'s optional callbacks also let the screen leave
+"Review" and "See all" unwired without any error.
+**File:** `backend/services/account_scope_service.py`, `frontend/lib/screens/dashboard_screen.dart`
+**Caught by:** manual verification against a Plaid Sandbox bank with every account type.
+
+## 2026-12-31 — Matching a second link's accounts by stored name alone
+
+Accounts can be renamed, which removes the `••mask` the name carried. Ask the existing connection for masks and fall back to the name only
+when it cannot answer (#23).

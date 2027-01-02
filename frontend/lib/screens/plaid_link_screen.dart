@@ -156,9 +156,10 @@ class _PlaidLinkScreenState extends State<PlaidLinkScreen> {
         _availableAccounts = accounts.cast<Map<String, dynamic>>();
         // Default to everything selected — "select all the accounts from
         // Plaid" was the explicit ask; users uncheck what they don't want.
+        // Except accounts this bank already added: ticking those counts them twice.
         _selected
           ..clear()
-          ..addAll(_availableAccounts.map((a) => a['plaid_account_id'] as String));
+          ..addAll(_availableAccounts.where((a) => a['duplicate_of'] == null).map((a) => a['plaid_account_id'] as String));
         _adopt
           ..clear()
           ..addAll(_availableAccounts.where((a) => a['adopt_candidate'] != null).map((a) => a['plaid_account_id'] as String));
@@ -192,6 +193,11 @@ class _PlaidLinkScreenState extends State<PlaidLinkScreen> {
             a['plaid_account_id'] as String: (a['adopt_candidate'] as Map<String, dynamic>)['account_id'] as int,
       };
       await _api.commitPlaidAccounts(_itemId!, _selected.toList(), adopt: adopt);
+      // Fetch transactions / holdings now rather than at the next scheduled run. The accounts are saved either way, and a failed
+      // sync shows up on the connection itself, so it does not stop the screen from closing.
+      try {
+        await _api.syncPlaidItem(_itemId!);
+      } catch (_) {}
       DataRefresh.bump();
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -204,10 +210,32 @@ class _PlaidLinkScreenState extends State<PlaidLinkScreen> {
     }
   }
 
+  /// Every account is already there: drop the second connection instead of leaving it empty.
+  Future<void> _discardConnection() async {
+    setState(() => _stage = _Stage.saving);
+    try {
+      await _api.disconnectPlaidItem(_itemId!);
+      if (!mounted) return;
+      Navigator.pop(context, false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _stage = _Stage.pickingAccounts;
+        _error = 'Could not remove the second connection: ${errorText(e)}';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.repairItemId != null ? 'Fix connection' : (widget.updateItemId != null ? 'Enable investments' : 'Connect a bank'))),
+      appBar: AppBar(
+        title: Text(widget.repairItemId != null
+            ? 'Fix connection'
+            : widget.updateItemId != null
+                ? 'Enable investments'
+                : (widget.purpose == 'investments' ? 'Connect a brokerage' : 'Connect a bank')),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -247,11 +275,11 @@ class _PlaidLinkScreenState extends State<PlaidLinkScreen> {
                   'existing link.'
               : (widget.purpose == 'investments'
                   ? 'Sign in through Plaid to pull holdings and activity from your '
-                      'brokerage, 401k or IRA. They appear in the Invest tab (Auto) '
+                      'brokerage, 401k or IRA. They appear in the Invest tab '
                       'and count toward net worth. They\'re read-only — refreshed '
                       'from the brokerage on every sync.'
                   : 'Sign in through Plaid to pull transactions from checking and '
-                      'credit card accounts into the Expenses tab (Auto). Checking '
+                      'credit card accounts into the Expenses tab. Checking '
                       'and savings also count toward net worth; credit cards are '
                       'used for spending only.'),
           style: TextStyle(color: AppTheme.textMuted, fontSize: 14, height: 1.5),
@@ -286,6 +314,7 @@ class _PlaidLinkScreenState extends State<PlaidLinkScreen> {
 
   Widget _buildAccountPicker() {
     final saving = _stage == _Stage.saving;
+    final allAdded = _availableAccounts.isNotEmpty && _availableAccounts.every((a) => a['duplicate_of'] != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -295,7 +324,7 @@ class _PlaidLinkScreenState extends State<PlaidLinkScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Pick which accounts to track.',
+          allAdded ? 'This bank is already connected. There is nothing new to add.' : 'Pick which accounts to track.',
           style: TextStyle(color: AppTheme.textMuted, fontSize: 14),
         ),
         const SizedBox(height: 16),
@@ -330,10 +359,12 @@ class _PlaidLinkScreenState extends State<PlaidLinkScreen> {
         ),
         const SizedBox(height: 12),
         FilledButton(
-          onPressed: (saving || _selected.isEmpty) ? null : _saveSelectedAccounts,
+          onPressed: saving ? null : (_selected.isNotEmpty ? _saveSelectedAccounts : (allAdded ? _discardConnection : null)),
           child: saving
               ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text('Add ${_selected.length} account${_selected.length == 1 ? '' : 's'}'),
+              : Text(allAdded && _selected.isEmpty
+                  ? "Don't connect it twice"
+                  : 'Add ${_selected.length} account${_selected.length == 1 ? '' : 's'}'),
         ),
       ],
     );
